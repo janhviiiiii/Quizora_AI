@@ -22,7 +22,11 @@ export default function AuthLayout() {
   }
 
   if (user) {
-    return <Redirect href="/(app)" />;
+    return (
+      <Redirect
+        href={user.role === "teacher" ? ("/(teacher)" as never) : ("/(app)" as never)}
+      />
+    );
   }
 
   return <Stack screenOptions={{ headerShown: false }} />;

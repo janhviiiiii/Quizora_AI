@@ -27,5 +27,9 @@ export default function AppLayout() {
     return <Redirect href="/login" />;
   }
 
+  if (user.role === "teacher") {
+    return <Redirect href={"/(teacher)" as never} />;
+  }
+
   return <AppTabs />;
 }

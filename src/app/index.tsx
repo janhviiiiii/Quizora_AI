@@ -115,9 +115,13 @@ export default function LandingPage() {
     Partial<Record<SectionName, number>>
   >({});
 
-  // Redirect authenticated users to the application.
+  // Redirect authenticated users to the application based on their stored role.
   if (user) {
-    return <Redirect href="/(app)" />;
+    return (
+      <Redirect
+        href={user.role === "teacher" ? ("/(teacher)" as never) : ("/(app)" as never)}
+      />
+    );
   }
 
   // Record section positions for navigation scrolling.
