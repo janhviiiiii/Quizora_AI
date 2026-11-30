@@ -1,5 +1,6 @@
-import PlaceholderScreen from "@/components/placeholder-screen";
+// Implement AI generation and question review
+import GenerateQuizScreen from "@/features/teacher/GenerateQuizScreen";
 
-export default function TeacherGenerateQuiz() {
-  return <PlaceholderScreen title="Generate Quiz" />;
+export default function GeneratePage() {
+  return <GenerateQuizScreen />;
 }

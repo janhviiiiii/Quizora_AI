@@ -1,3 +1,4 @@
+// Extend existing styles
 import type { Palette } from "@/lib/colors";
 import { Platform, StyleSheet } from "react-native";
 

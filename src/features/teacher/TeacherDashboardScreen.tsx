@@ -1,3 +1,4 @@
+// Display actual database statistics
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import {
@@ -72,15 +73,32 @@ export default function TeacherDashboardScreen() {
           style={[
             s.welcomeCard,
             isTablet || isDesktop
-              ? { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }
+              ? {
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                }
               : null,
           ]}
         >
           <View style={{ flex: 1, gap: 6 }}>
-            <Text style={{ color: c.primary, fontWeight: "900", fontSize: 12, letterSpacing: 1.5 }}>
+            <Text
+              style={{
+                color: c.primary,
+                fontWeight: "900",
+                fontSize: 12,
+                letterSpacing: 1.5,
+              }}
+            >
               QUIZORA AI · TEACHER
             </Text>
-            <Text style={{ color: c.text, fontSize: isDesktop ? 28 : 23, fontWeight: "900" }}>
+            <Text
+              style={{
+                color: c.text,
+                fontSize: isDesktop ? 28 : 23,
+                fontWeight: "900",
+              }}
+            >
               Welcome back, {teacherName}!
             </Text>
             <Text style={{ color: c.muted, fontSize: 14, lineHeight: 21 }}>
@@ -166,8 +184,12 @@ export default function TeacherDashboardScreen() {
               <Text style={{ color: c.text, fontSize: 17, fontWeight: "800" }}>
                 Recent Quizzes
               </Text>
-              <Pressable onPress={() => router.push("/(teacher)/quizzes" as never)}>
-                <Text style={{ color: c.primary, fontWeight: "700", fontSize: 13 }}>
+              <Pressable
+                onPress={() => router.push("/(teacher)/quizzes" as never)}
+              >
+                <Text
+                  style={{ color: c.primary, fontWeight: "700", fontSize: 13 }}
+                >
                   View all
                 </Text>
               </Pressable>
@@ -180,7 +202,14 @@ export default function TeacherDashboardScreen() {
               <Text style={{ color: c.text, fontSize: 15, fontWeight: "700" }}>
                 No quizzes yet
               </Text>
-              <Text style={{ color: c.muted, fontSize: 13, textAlign: "center", lineHeight: 19 }}>
+              <Text
+                style={{
+                  color: c.muted,
+                  fontSize: 13,
+                  textAlign: "center",
+                  lineHeight: 19,
+                }}
+              >
                 Your AI-generated quizzes will appear here once you create them.
               </Text>
             </View>
@@ -191,8 +220,12 @@ export default function TeacherDashboardScreen() {
               <Text style={{ color: c.text, fontSize: 17, fontWeight: "800" }}>
                 Recent Live Sessions
               </Text>
-              <Pressable onPress={() => router.push("/(teacher)/sessions" as never)}>
-                <Text style={{ color: c.primary, fontWeight: "700", fontSize: 13 }}>
+              <Pressable
+                onPress={() => router.push("/(teacher)/sessions" as never)}
+              >
+                <Text
+                  style={{ color: c.primary, fontWeight: "700", fontSize: 13 }}
+                >
                   View all
                 </Text>
               </Pressable>
@@ -205,7 +238,14 @@ export default function TeacherDashboardScreen() {
               <Text style={{ color: c.text, fontSize: 15, fontWeight: "700" }}>
                 No live sessions yet
               </Text>
-              <Text style={{ color: c.muted, fontSize: 13, textAlign: "center", lineHeight: 19 }}>
+              <Text
+                style={{
+                  color: c.muted,
+                  fontSize: 13,
+                  textAlign: "center",
+                  lineHeight: 19,
+                }}
+              >
                 Recent quiz sessions and participant activity will appear here
                 after you host a session.
               </Text>
