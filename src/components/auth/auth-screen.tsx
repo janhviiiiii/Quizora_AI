@@ -44,9 +44,17 @@ export default function AuthScreen({
     >
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior={
+          Platform.OS === "ios"
+            ? "padding"
+            : Platform.OS === "android"
+              ? "height"
+              : undefined
+        }
+        keyboardVerticalOffset={0}
       >
         <ScrollView
+          style={{ flex: 1 }}
           contentContainerStyle={{
             flexGrow: 1,
             justifyContent: "center",
@@ -55,6 +63,8 @@ export default function AuthScreen({
             paddingHorizontal: isDesktop ? 32 : 20,
           }}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
         >
           <View
             style={{

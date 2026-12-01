@@ -17,7 +17,9 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      // resize the application's available window when the keyboard appears instead of simply covering its contents.
+      "softwareKeyboardLayoutMode": "resize"
     },
     "web": {
       "output": "server",
