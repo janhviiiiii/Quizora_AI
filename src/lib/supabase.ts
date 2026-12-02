@@ -18,3 +18,17 @@ export const supabase = createClient(supabaseUrl, supabaseKey, {
     detectSessionInUrl: false,
   },
 });
+
+let loginClientId = 0;
+
+export function createLoginClient() {
+  // Keep unvalidated sessions out of persistent storage and web auth broadcasts.
+  return createClient(supabaseUrl, supabaseKey, {
+    auth: {
+      storageKey: `quizora-login-${++loginClientId}`,
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+}

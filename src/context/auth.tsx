@@ -3,6 +3,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -10,9 +11,9 @@ import {
 import type { Session } from "@supabase/supabase-js";
 
 import { supabase } from "@/lib/supabase";
-import { authService } from "@/services/auth.service";
+import { authService, type Profile, type Role } from "@/services/auth.service";
 
-export type Role = "teacher" | "student";
+export type { Role } from "@/services/auth.service";
 
 export type User = {
   id: string;
@@ -36,82 +37,84 @@ type AuthContextType = {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function getUser(session: Session, profile: Profile): User {
+  return {
+    id: session.user.id,
+    fullname: profile.full_name,
+    email: session.user.email ?? "",
+    role: profile.role,
+  };
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sessionToLoad, setSessionToLoad] = useState<Session | null>(null);
+  const latestSessionToLoad = useRef<Session | null>(null);
+  const loginAttempt = useRef<{ profile?: Profile } | null>(null);
 
   useEffect(() => {
-    let active = true;
-    let version = 0;
-
-    async function loadSession(session: Session | null) {
-      const currentVersion = ++version;
-
-      if (!session) {
-        if (active && currentVersion === version) {
-          setUser(null);
-          setLoading(false);
-        }
-        return;
-      }
-
-      try {
-        const profile = await authService.getProfile(session.user.id);
-
-        if (!active || currentVersion !== version) return;
-
-        setUser({
-          id: session.user.id,
-          fullname: profile.full_name,
-          email: session.user.email ?? "",
-          role: profile.role,
-        });
-      } catch (error) {
-        console.error("Profile loading failed:", error);
-
-        if (active && currentVersion === version) {
-          setUser(null);
-        }
-      } finally {
-        if (active && currentVersion === version) {
-          setLoading(false);
-        }
-      }
-    }
-
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      // Do not await Supabase database calls
-      // inside this callback.
-      setTimeout(() => {
-        if (active) void loadSession(session);
-      }, 0);
+      const profile = loginAttempt.current?.profile;
+      if (!session || profile?.id === session.user.id) {
+        latestSessionToLoad.current = null;
+        setSessionToLoad(null);
+        setUser(session && profile ? getUser(session, profile) : null);
+        setLoading(false);
+        return;
+      }
+
+      // Load profiles outside the Supabase auth callback.
+      latestSessionToLoad.current = session;
+      setSessionToLoad(session);
     });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!sessionToLoad) return;
+    let active = true;
+
+    async function loadSession(session: Session) {
+      try {
+        const profile = await authService.getProfile(session.user.id);
+        if (active && latestSessionToLoad.current === session) {
+          setUser(getUser(session, profile));
+        }
+      } catch (error) {
+        if (active && latestSessionToLoad.current === session) {
+          console.error("Profile loading failed:", error);
+          setUser(null);
+        }
+      } finally {
+        if (active && latestSessionToLoad.current === session) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadSession(sessionToLoad);
 
     return () => {
       active = false;
-      version++;
-      subscription.unsubscribe();
     };
-  }, []);
+  }, [sessionToLoad]);
 
   const login = async (email: string, password: string, role: Role) => {
-    const result = await authService.login(email, password);
+    if (loginAttempt.current) throw new Error("A sign-in is already in progress.");
 
-    const profile = await authService.getProfile(result.user.id);
-
-    if (profile.role !== role) {
-      await authService.logout();
-      throw new Error(`This account is registered as a ${profile.role}.`);
+    const attempt: { profile?: Profile } = {};
+    loginAttempt.current = attempt;
+    try {
+      await authService.login(email, password, role, (profile) => {
+        attempt.profile = profile;
+      });
+    } finally {
+      loginAttempt.current = null;
     }
-
-    setUser({
-      id: result.user.id,
-      fullname: profile.full_name,
-      email: result.user.email ?? "",
-      role: profile.role,
-    });
   };
 
   const signup = async (
@@ -129,23 +132,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       );
     }
 
-    const profile = await authService.getProfile(result.user!.id);
-
-    setUser({
-      id: result.user!.id,
-      fullname: profile.full_name,
-      email: result.user!.email ?? "",
-      role: profile.role,
-    });
-  };
-
-  const logout = async () => {
-    await authService.logout();
-    setUser(null);
+    const profile = await authService.getProfile(result.session.user.id);
+    setUser(getUser(result.session, profile));
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, signup, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, signup, logout: authService.logout }}>
       {children}
     </AuthContext.Provider>
   );
