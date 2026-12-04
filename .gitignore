@@ -1,4 +1,3 @@
-
 # ==========================================
 # Quizora AI - Git Ignore
 # React Native + Expo + Supabase
@@ -9,6 +8,7 @@ node_modules/
 
 # Expo
 .expo/
+.expo-shared/
 dist/
 web-build/
 expo-env.d.ts
@@ -19,6 +19,7 @@ expo-env.d.ts
 
 # Native build files and credentials
 .kotlin/
+.gradle/
 *.orig.*
 *.jks
 *.keystore
@@ -28,14 +29,19 @@ expo-env.d.ts
 *.mobileprovision
 *.pem
 
-# Metro
+# Metro and build caches
 .metro-health-check*
+.metro-cache/
+.cache/
+.turbo/
+*.tsbuildinfo
 
 # Debug logs
 *.log
 npm-debug.*
 yarn-debug.*
 yarn-error.*
+pnpm-debug.*
 
 # Operating system files
 .DS_Store
@@ -52,65 +58,49 @@ supabase/.branches/
 supabase/.temp/
 supabase/.profiles/
 
-# TypeScript cache
-*.tsbuildinfo
-
 # Temporary files
 *.tmp
 *.temp
 *.bak
+*.swp
+*.swo
 
 # Local IDE configuration
 .vscode/
 .idea/
+.history/
+*.code-workspace
 
-# Optional local AI tooling
+# Claude Code
 .claude/
+CLAUDE.md
+CLAUDE.local.md
+
+# Other AI development tools
 .agents/
+.agent/
+.cursor/
+.cursorrules
+.windsurf/
+.windsurfrules
+.aider*
+.codex/
+.gemini/
+AGENTS.md
+GEMINI.md
+.mcp.json
+
+# Testing and coverage reports
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+playwright/.cache/
+
+# Local database files
+*.db
+*.sqlite
+*.sqlite3
 
 # Separate nested repository
 /main/
-
-# # Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
-
-# # dependencies
-# node_modules/
-
-# # Expo
-# .expo/
-# dist/
-# web-build/
-# expo-env.d.ts
-
-# # Native
-# .kotlin/
-# *.orig.*
-# *.jks
-# *.p8
-# *.p12
-# *.key
-# *.mobileprovision
-
-# # Metro
-# .metro-health-check*
-
-# # debug
-# npm-debug.*
-# yarn-debug.*
-# yarn-error.*
-
-# # macOS
-# .DS_Store
-# *.pem
-
-# # local env files
-# .env*.local
-
-# # typescript
-# *.tsbuildinfo
-
-# example
-
-# # generated native folders
-# /ios
-# /android
