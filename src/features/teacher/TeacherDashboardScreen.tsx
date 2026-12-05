@@ -16,7 +16,9 @@ import { capitalize } from "@/features/quiz/quiz.validation";
 import { createTeacherStyles } from "@/features/teacher/teacher.styles";
 import { usePalette } from "@/lib/colors";
 import { quizService } from "@/services/quiz.service";
+import { sessionService } from "@/services/session.service";
 import type { QuizSummary } from "@/types/quiz.types";
+import type { SessionSummary } from "@/types/session.types";
 
 export default function TeacherDashboardScreen() {
   const c = usePalette();
@@ -27,10 +29,26 @@ export default function TeacherDashboardScreen() {
 
   const [quizzes, setQuizzes] = useState<QuizSummary[] | null>(null);
   const [loadError, setLoadError] = useState("");
+  const [recentSessions, setRecentSessions] = useState<SessionSummary[] | null>(null);
+  const [sessionsError, setSessionsError] = useState("");
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
+      sessionService
+        .listSessions(3)
+        .then((data) => {
+          if (!active) return;
+          setRecentSessions(data);
+          setSessionsError("");
+        })
+        .catch((err) => {
+          if (active) {
+            setSessionsError(
+              err instanceof Error ? err.message : "Unable to load live sessions.",
+            );
+          }
+        });
       quizService
         .listQuizzes()
         .then((data) => {
@@ -295,12 +313,49 @@ export default function TeacherDashboardScreen() {
               </Pressable>
             </View>
 
+            {recentSessions && recentSessions.length > 0 ? (
+              <View style={{ gap: 10 }}>
+                {recentSessions.map((session) => (
+                  <Pressable
+                    key={session.id}
+                    onPress={() =>
+                      router.push(`/(teacher)/session/${session.id}` as never)
+                    }
+                    style={({ pressed }) => ({
+                      padding: 12,
+                      borderRadius: 12,
+                      borderWidth: 1,
+                      borderColor: c.border,
+                      backgroundColor: c.surface,
+                      gap: 4,
+                      opacity: pressed ? 0.8 : 1,
+                    })}
+                  >
+                    <Text
+                      style={{ color: c.text, fontWeight: "700" }}
+                      numberOfLines={1}
+                    >
+                      {session.quiz_title}
+                    </Text>
+                    <Text style={{ color: c.muted, fontSize: 12 }} numberOfLines={1}>
+                      {capitalize(session.status)} · {session.participant_count}{" "}
+                      {session.participant_count === 1 ? "participant" : "participants"}
+                      {session.status === "completed" && session.average_score !== null
+                        ? ` · Avg ${session.average_score} / ${session.total_questions}`
+                        : ""}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : (
             <View style={s.emptyBox}>
               <View style={s.emptyIcon}>
                 <Ionicons name="radio-outline" size={20} color={c.primary} />
               </View>
               <Text style={{ color: c.text, fontSize: 15, fontWeight: "700" }}>
-                No live sessions yet
+                {recentSessions === null && !sessionsError
+                  ? "Loading sessions..."
+                  : "No live sessions yet"}
               </Text>
               <Text
                 style={{
@@ -310,10 +365,11 @@ export default function TeacherDashboardScreen() {
                   lineHeight: 19,
                 }}
               >
-                Recent quiz sessions and participant activity will appear here
-                after you host a session.
+                {sessionsError ||
+                  "Recent quiz sessions and participant activity will appear here after you host a session."}
               </Text>
             </View>
+            )}
           </View>
         </View>
       </View>

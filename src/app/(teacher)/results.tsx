@@ -1,5 +1,5 @@
-import PlaceholderScreen from "@/components/placeholder-screen";
+import ResultsScreen from "@/features/teacher/ResultsScreen";
 
 export default function TeacherResults() {
-  return <PlaceholderScreen title="Results & Analytics" />;
+  return <ResultsScreen />;
 }

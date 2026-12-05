@@ -132,6 +132,10 @@ export default function TeacherShell({ children }: { children: ReactNode }) {
     if (item.match === "/quizzes" && pathname.startsWith("/quiz/")) {
       return true;
     }
+    // Live session pages belong to "Live Sessions".
+    if (item.match === "/sessions" && pathname.startsWith("/session/")) {
+      return true;
+    }
     // Classroom detail pages belong to "Students".
     if (item.match === "/students" && pathname.startsWith("/classroom/")) {
       return true;

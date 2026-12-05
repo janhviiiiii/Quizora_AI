@@ -21,4 +21,23 @@ export async function shareClassroomCode(
   }
 }
 
+export async function shareRoomCode(
+  code: string,
+  quizTitle: string,
+): Promise<"copied" | "shared" | "failed"> {
+  try {
+    if (Platform.OS === "web") {
+      await navigator.clipboard.writeText(code);
+      return "copied";
+    }
+
+    await Share.share({
+      message: `Join the live quiz "${quizTitle}" on Quizora AI with room code: ${code}`,
+    });
+    return "shared";
+  } catch {
+    return "failed";
+  }
+}
+
 export const shareCodeLabel = Platform.OS === "web" ? "Copy Code" : "Share Code";
