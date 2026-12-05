@@ -24,6 +24,7 @@ export async function generateQuiz(
     {
       body: {
         topic: request.topic.trim(),
+        subtopics: request.subtopics?.trim() ?? "",
         difficulty: request.difficulty,
         count: request.count,
       },
@@ -31,6 +32,10 @@ export async function generateQuiz(
   );
 
   if (error) {
+    if (error.name === "FunctionsFetchError") {
+      throw new Error("Network error. Check your connection and try again.");
+    }
+
     let message = error.message;
 
     try {

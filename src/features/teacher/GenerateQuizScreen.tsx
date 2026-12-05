@@ -1,126 +1,125 @@
-import { useState } from "react";
-
+// AI quiz generation: generate -> review/edit -> configure -> save.
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { useRef, useState } from "react";
 import {
-    ActivityIndicator,
-    ScrollView,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
-import { Ionicons } from "@expo/vector-icons";
-
+import ChipSelector from "@/components/quiz/ChipSelector";
+import QuizEditor from "@/components/quiz/QuizEditor";
+import {
+  AI_QUESTION_COUNTS,
+  DEFAULT_AI_QUESTION_COUNT,
+  DEFAULT_TIME_PER_QUESTION,
+  DIFFICULTIES,
+  LIMITS,
+  capitalize,
+} from "@/features/quiz/quiz.validation";
+import { styles } from "@/features/teacher/generate.styles";
+import { confirmAction } from "@/lib/confirm";
 import { generateQuiz } from "@/services/ai.service";
+import { quizService } from "@/services/quiz.service";
+import type { Difficulty, QuizDraft } from "@/types/quiz.types";
 
-import type { Difficulty, MCQQuestion } from "@/types/quiz.types";
-
-import { styles } from "./generate.styles";
-
-const difficulties: Difficulty[] = ["easy", "medium", "hard"];
-
-const questionCounts = [3, 5, 10, 15, 20];
+type QuestionCount = (typeof AI_QUESTION_COUNTS)[number];
 
 export default function GenerateQuizScreen() {
+  const router = useRouter();
+
   const [topic, setTopic] = useState("");
+  const [subtopics, setSubtopics] = useState("");
   const [difficulty, setDifficulty] = useState<Difficulty>("medium");
+  const [count, setCount] = useState<QuestionCount>(DEFAULT_AI_QUESTION_COUNT);
 
-  const [count, setCount] = useState(5);
-
-  const [questions, setQuestions] = useState<MCQQuestion[]>([]);
-
-  const [loading, setLoading] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
 
-  // Generate questions using AI
-  const handleGenerate = async () => {
-    if (loading) return;
+  // Generated quiz under review; not saved until the teacher confirms.
+  const [draft, setDraft] = useState<QuizDraft | null>(null);
+  const [editorKey, setEditorKey] = useState(0);
 
-    if (!topic.trim()) {
+  // Blocks duplicate requests from rapid repeated presses.
+  const generatingRef = useRef(false);
+
+  const handleGenerate = async () => {
+    if (generatingRef.current) return;
+
+    const trimmedTopic = topic.trim();
+    if (!trimmedTopic) {
       setError("Please enter a topic.");
       return;
     }
-
-    if (topic.trim().length > 300) {
-      setError("Topic cannot exceed 300 characters.");
+    if (trimmedTopic.length > LIMITS.topic) {
+      setError(`Topic cannot exceed ${LIMITS.topic} characters.`);
+      return;
+    }
+    if (subtopics.trim().length > LIMITS.subtopics) {
+      setError(`Subtopics cannot exceed ${LIMITS.subtopics} characters.`);
+      return;
+    }
+    if (!AI_QUESTION_COUNTS.includes(count)) {
+      setError("Please select 3, 5 or 10 questions.");
       return;
     }
 
+    generatingRef.current = true;
+
     try {
-      setLoading(true);
+      if (draft) {
+        const replace = await confirmAction(
+          "Replace questions?",
+          "Generating again will replace the questions you are reviewing.",
+          "Replace",
+        );
+        if (!replace) return;
+      }
+
+      setGenerating(true);
       setError("");
 
       const response = await generateQuiz({
-        topic,
+        topic: trimmedTopic,
+        subtopics,
         difficulty,
         count,
       });
 
-      setQuestions(response.questions);
+      setDraft({
+        title: trimmedTopic.slice(0, LIMITS.title),
+        topic: trimmedTopic,
+        difficulty,
+        time_per_question: DEFAULT_TIME_PER_QUESTION,
+        questions: response.questions,
+      });
+      setEditorKey((key) => key + 1);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to generate questions.",
       );
     } finally {
-      setLoading(false);
+      generatingRef.current = false;
+      setGenerating(false);
     }
   };
 
-  // Edit question text
-  const updateQuestion = (index: number, value: string) => {
-    setQuestions((previous) =>
-      previous.map((question, i) =>
-        i === index ? { ...question, question_text: value } : question,
-      ),
+  const handleDiscard = async () => {
+    const discard = await confirmAction(
+      "Discard questions?",
+      "The generated questions have not been saved and will be lost.",
+      "Discard",
     );
+    if (discard) setDraft(null);
   };
 
-  // Edit question option
-  const updateOption = (
-    questionIndex: number,
-    optionIndex: number,
-    value: string,
-  ) => {
-    setQuestions((previous) =>
-      previous.map((question, i) =>
-        i === questionIndex
-          ? {
-              ...question,
-              options: question.options.map((option, j) =>
-                j === optionIndex ? value : option,
-              ),
-            }
-          : question,
-      ),
-    );
-  };
-
-  // Change correct answer
-  const updateCorrectAnswer = (questionIndex: number, answerIndex: number) => {
-    setQuestions((previous) =>
-      previous.map((question, i) =>
-        i === questionIndex
-          ? {
-              ...question,
-              correct_answer: answerIndex,
-            }
-          : question,
-      ),
-    );
-  };
-
-  // Edit explanation
-  const updateExplanation = (index: number, value: string) => {
-    setQuestions((previous) =>
-      previous.map((question, i) =>
-        i === index ? { ...question, explanation: value } : question,
-      ),
-    );
-  };
-
-  // Remove unwanted question
-  const removeQuestion = (index: number) => {
-    setQuestions((previous) => previous.filter((_, i) => i !== index));
+  const handleSave = async (finalDraft: QuizDraft) => {
+    const id = await quizService.createQuiz(finalDraft);
+    router.replace(`/(teacher)/quiz/${id}?saved=1` as never);
   };
 
   return (
@@ -129,193 +128,113 @@ export default function GenerateQuizScreen() {
       contentContainerStyle={styles.container}
       keyboardShouldPersistTaps="handled"
     >
-      {/* Page Heading */}
+      <View style={styles.rowBetween}>
+        <View style={[styles.headingContainer, { flexShrink: 1 }]}>
+          <Text style={styles.heading}>Generate AI Quiz</Text>
+          <Text style={styles.subtitle}>
+            Generate MCQs with AI, then review and edit them before saving.
+          </Text>
+        </View>
 
-      <View style={styles.headingContainer}>
-        <Text style={styles.heading}>Generate AI Quiz</Text>
-
-        <Text style={styles.subtitle}>
-          Create customized MCQs using artificial intelligence.
-        </Text>
+        <TouchableOpacity
+          style={styles.secondaryButton}
+          onPress={() => router.push("/(teacher)/quiz/new" as never)}
+          accessibilityRole="button"
+        >
+          <Ionicons name="create-outline" size={18} color="#B69AFF" />
+          <Text style={styles.secondaryButtonText}>Create Manually</Text>
+        </TouchableOpacity>
       </View>
 
-      {/* Quiz Generation Form */}
-
+      {/* Generation form */}
       <View style={styles.card}>
         <Text style={styles.label}>Topic / Subject</Text>
-
         <TextInput
           style={styles.input}
-          placeholder="Enter a topic"
+          placeholder="e.g. Java Programming"
           placeholderTextColor="#777777"
           value={topic}
-          onChangeText={setTopic}
-          maxLength={300}
-          editable={!loading}
+          onChangeText={(value) => {
+            setTopic(value);
+            setError("");
+          }}
+          maxLength={LIMITS.topic}
+          editable={!generating}
         />
 
-        <Text style={styles.label}>Difficulty Level</Text>
+        <Text style={styles.label}>Subtopics (optional)</Text>
+        <TextInput
+          style={styles.input}
+          placeholder="e.g. OOP, Inheritance, Polymorphism"
+          placeholderTextColor="#777777"
+          value={subtopics}
+          onChangeText={setSubtopics}
+          maxLength={LIMITS.subtopics}
+          editable={!generating}
+        />
+        <Text style={styles.hintText}>Separate multiple subtopics with commas.</Text>
 
-        <View style={styles.selectionRow}>
-          {difficulties.map((level) => (
-            <TouchableOpacity
-              key={level}
-              disabled={loading}
-              style={[
-                styles.selectionButton,
-                difficulty === level && styles.selectedButton,
-              ]}
-              onPress={() => setDifficulty(level)}
-            >
-              <Text
-                style={[
-                  styles.selectionText,
-                  difficulty === level && styles.selectedText,
-                ]}
-              >
-                {level.charAt(0).toUpperCase() + level.slice(1)}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        <Text style={styles.label}>Difficulty Level</Text>
+        <ChipSelector
+          options={DIFFICULTIES}
+          value={difficulty}
+          onChange={setDifficulty}
+          disabled={generating}
+          format={capitalize}
+        />
 
         <Text style={styles.label}>Number of Questions</Text>
-
-        <View style={styles.selectionRow}>
-          {questionCounts.map((number) => (
-            <TouchableOpacity
-              key={number}
-              disabled={loading}
-              style={[
-                styles.selectionButton,
-                count === number && styles.selectedButton,
-              ]}
-              onPress={() => setCount(number)}
-            >
-              <Text
-                style={[
-                  styles.selectionText,
-                  count === number && styles.selectedText,
-                ]}
-              >
-                {number}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        <ChipSelector
+          options={AI_QUESTION_COUNTS}
+          value={count}
+          onChange={setCount}
+          disabled={generating}
+        />
 
         {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
         <TouchableOpacity
-          style={[styles.primaryButton, loading && styles.disabledButton]}
-          disabled={loading}
+          style={[styles.primaryButton, generating && styles.disabledButton]}
+          disabled={generating}
           onPress={handleGenerate}
+          accessibilityRole="button"
         >
-          {loading ? (
+          {generating ? (
             <ActivityIndicator color="#0B0B0B" />
           ) : (
             <Ionicons name="sparkles-outline" size={20} color="#0B0B0B" />
           )}
-
           <Text style={styles.primaryButtonText}>
-            {loading ? "Generating Questions..." : "Generate MCQs"}
+            {generating
+              ? "Generating Questions..."
+              : draft
+                ? "Generate Again"
+                : "Generate MCQs"}
           </Text>
         </TouchableOpacity>
       </View>
 
-      {/* Generated Questions */}
-
-      {questions.length > 0 && (
-        <View style={styles.resultsContainer}>
-          <Text style={styles.sectionHeading}>
-            Generated Questions ({questions.length})
-          </Text>
-
-          <Text style={styles.subtitle}>
-            Review the questions and select the correct answers before saving.
-          </Text>
-
-          {questions.map((question, index) => (
-            <View key={index} style={styles.questionCard}>
-              <View style={styles.questionHeader}>
-                <Text style={styles.questionNumber}>Question {index + 1}</Text>
-
-                <TouchableOpacity
-                  disabled={loading}
-                  onPress={() => removeQuestion(index)}
-                >
-                  <Ionicons name="trash-outline" size={21} color="#F87171" />
-                </TouchableOpacity>
-              </View>
-
-              <TextInput
-                style={[styles.input, styles.multilineInput]}
-                multiline
-                editable={!loading}
-                value={question.question_text}
-                onChangeText={(value) => updateQuestion(index, value)}
-              />
-
-              <Text style={styles.label}>Answer Options</Text>
-
-              {question.options.map((option, optionIndex) => {
-                const isCorrect = question.correct_answer === optionIndex;
-
-                return (
-                  <View
-                    key={optionIndex}
-                    style={[
-                      styles.optionRow,
-                      isCorrect && styles.correctOption,
-                    ]}
-                  >
-                    <TouchableOpacity
-                      disabled={loading}
-                      accessibilityLabel={
-                        "Mark option " +
-                        String.fromCharCode(65 + optionIndex) +
-                        " as correct"
-                      }
-                      onPress={() => updateCorrectAnswer(index, optionIndex)}
-                    >
-                      <Ionicons
-                        name={
-                          isCorrect ? "checkmark-circle" : "ellipse-outline"
-                        }
-                        size={23}
-                        color={isCorrect ? "#4ADE80" : "#AAAAAA"}
-                      />
-                    </TouchableOpacity>
-
-                    <Text style={styles.optionLetter}>
-                      {String.fromCharCode(65 + optionIndex)}.
-                    </Text>
-
-                    <TextInput
-                      style={styles.optionInput}
-                      multiline
-                      editable={!loading}
-                      value={option}
-                      onChangeText={(value) =>
-                        updateOption(index, optionIndex, value)
-                      }
-                    />
-                  </View>
-                );
-              })}
-
-              <Text style={styles.label}>Explanation</Text>
-
-              <TextInput
-                style={[styles.input, styles.multilineInput]}
-                multiline
-                editable={!loading}
-                value={question.explanation}
-                onChangeText={(value) => updateExplanation(index, value)}
-              />
-            </View>
-          ))}
-        </View>
+      {/* Review, configure and save */}
+      {draft && (
+        <QuizEditor
+          key={editorKey}
+          initialDraft={draft}
+          submitLabel="Save Quiz"
+          questionsHeading="Review Questions"
+          onSubmit={handleSave}
+          disabled={generating}
+          footer={
+            <TouchableOpacity
+              style={[styles.dangerButton, generating && styles.disabledButton]}
+              disabled={generating}
+              onPress={handleDiscard}
+              accessibilityRole="button"
+            >
+              <Ionicons name="close-circle-outline" size={18} color="#F87171" />
+              <Text style={styles.dangerButtonText}>Discard Generated Quiz</Text>
+            </TouchableOpacity>
+          }
+        />
       )}
     </ScrollView>
   );

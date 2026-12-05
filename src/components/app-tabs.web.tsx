@@ -13,12 +13,12 @@ import { MaxContentWidth, Spacing } from "@/constants/theme";
 import { ThemedText } from "./themed-text";
 import { ThemedView } from "./themed-view";
 
+// Student tabs. Hrefs must match the route files in src/app/(app).
 const TABS = [
-  { name: "dashboard", href: "/(app)", label: "Dashboard" },
-  { name: "quizzes", href: "/(app)/quizzes", label: "Quizzes" },
-  { name: "questions", href: "/(app)/questions", label: "Questions" },
-  { name: "students", href: "/(app)/students", label: "Students" },
-  { name: "settings", href: "/(app)/settings", label: "Settings" },
+  { name: "index", href: "/(app)", label: "Home" },
+  { name: "classes", href: "/(app)/classes", label: "My Classrooms" },
+  { name: "attempts", href: "/(app)/attempts", label: "Results" },
+  { name: "profile", href: "/(app)/profile", label: "Profile" },
 ] as const;
 
 export default function AppTabs() {
@@ -28,7 +28,7 @@ export default function AppTabs() {
       <TabList asChild>
         <CustomTabList>
           {TABS.map((t) => (
-            <TabTrigger key={t.name} name={t.name} href={t.href} asChild>
+            <TabTrigger key={t.name} name={t.name} href={t.href as never} asChild>
               <TabButton>{t.label}</TabButton>
             </TabTrigger>
           ))}

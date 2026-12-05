@@ -1,7 +1,9 @@
-// Display actual database statistics
+// Teacher dashboard with statistics from the database.
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 import {
+  ActivityIndicator,
   Pressable,
   ScrollView,
   Text,
@@ -10,39 +12,11 @@ import {
 } from "react-native";
 
 import { useAuth } from "@/context/auth";
+import { capitalize } from "@/features/quiz/quiz.validation";
 import { createTeacherStyles } from "@/features/teacher/teacher.styles";
 import { usePalette } from "@/lib/colors";
-
-const OVERVIEW_CARDS = [
-  {
-    title: "Total Quizzes",
-    value: 0,
-    icon: "book-outline" as const,
-    tint: "#B69AFF",
-    tintBg: "rgba(182, 154, 255, 0.14)",
-  },
-  {
-    title: "Active Sessions",
-    value: 0,
-    icon: "radio-outline" as const,
-    tint: "#3B82F6",
-    tintBg: "rgba(59, 130, 246, 0.14)",
-  },
-  {
-    title: "Total Participants",
-    value: 0,
-    icon: "people-outline" as const,
-    tint: "#22C55E",
-    tintBg: "rgba(34, 197, 94, 0.14)",
-  },
-  {
-    title: "Completed Assessments",
-    value: 0,
-    icon: "checkmark-circle-outline" as const,
-    tint: "#EAB308",
-    tintBg: "rgba(234, 179, 8, 0.14)",
-  },
-] as const;
+import { quizService } from "@/services/quiz.service";
+import type { QuizSummary } from "@/types/quiz.types";
 
 export default function TeacherDashboardScreen() {
   const c = usePalette();
@@ -51,11 +25,53 @@ export default function TeacherDashboardScreen() {
   const { user } = useAuth();
   const { width } = useWindowDimensions();
 
+  const [quizzes, setQuizzes] = useState<QuizSummary[] | null>(null);
+  const [loadError, setLoadError] = useState("");
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      quizService
+        .listQuizzes()
+        .then((data) => {
+          if (!active) return;
+          setQuizzes(data);
+          setLoadError("");
+        })
+        .catch((err) => {
+          if (active) {
+            setLoadError(err instanceof Error ? err.message : "Unable to load quizzes.");
+          }
+        });
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
+
+  const overviewCards = [
+    {
+      title: "Total Quizzes",
+      value: quizzes?.length,
+      icon: "book-outline" as const,
+      tint: "#B69AFF",
+      tintBg: "rgba(182, 154, 255, 0.14)",
+    },
+    {
+      title: "Total Questions",
+      value: quizzes?.reduce((sum, quiz) => sum + quiz.question_count, 0),
+      icon: "help-circle-outline" as const,
+      tint: "#3B82F6",
+      tintBg: "rgba(59, 130, 246, 0.14)",
+    },
+  ];
+  const recentQuizzes = quizzes?.slice(0, 3) ?? [];
+
   const isDesktop = width >= 1100;
   const isTablet = width >= 680 && width < 1100;
   const teacherName = user?.fullname?.trim() || "Teacher";
 
-  const statWidth = isDesktop ? "23.8%" : isTablet ? "48.8%" : "100%";
+  const statWidth = isTablet || isDesktop ? "48.8%" : "100%";
   const actionWidth = isTablet || isDesktop ? "32%" : "100%";
 
   return (
@@ -120,18 +136,32 @@ export default function TeacherDashboardScreen() {
 
         {/* Overview Cards */}
         <View style={s.grid}>
-          {OVERVIEW_CARDS.map((card) => (
+          {overviewCards.map((card) => (
             <View key={card.title} style={[s.statCard, { width: statWidth }]}>
               <View style={[s.statIcon, { backgroundColor: card.tintBg }]}>
                 <Ionicons name={card.icon} size={21} color={card.tint} />
               </View>
-              <Text style={{ color: c.text, fontSize: 27, fontWeight: "900" }}>
-                {card.value}
-              </Text>
+              {card.value === undefined ? (
+                loadError ? (
+                  <Text style={{ color: c.muted, fontSize: 27, fontWeight: "900" }}>
+                    –
+                  </Text>
+                ) : (
+                  <ActivityIndicator color={c.primary} style={{ alignSelf: "flex-start" }} />
+                )
+              ) : (
+                <Text style={{ color: c.text, fontSize: 27, fontWeight: "900" }}>
+                  {card.value}
+                </Text>
+              )}
               <Text style={{ color: c.muted, fontSize: 13 }}>{card.title}</Text>
             </View>
           ))}
         </View>
+
+        {loadError ? (
+          <Text style={{ color: c.danger, fontSize: 13 }}>{loadError}</Text>
+        ) : null}
 
         {/* Quick Actions */}
         <View style={{ gap: 12 }}>
@@ -151,22 +181,22 @@ export default function TeacherDashboardScreen() {
             </Pressable>
 
             <Pressable
-              onPress={() => router.push("/(teacher)/sessions" as never)}
+              onPress={() => router.push("/(teacher)/quiz/new" as never)}
               style={[s.secondaryBtn, { width: actionWidth }]}
             >
-              <Ionicons name="play-outline" size={18} color={c.primary} />
+              <Ionicons name="create-outline" size={18} color={c.primary} />
               <Text style={{ color: c.text, fontWeight: "700" }}>
-                Start Live Session
+                Create Manually
               </Text>
             </Pressable>
 
             <Pressable
-              onPress={() => router.push("/(teacher)/results" as never)}
+              onPress={() => router.push("/(teacher)/quizzes" as never)}
               style={[s.secondaryBtn, { width: actionWidth }]}
             >
-              <Ionicons name="bar-chart-outline" size={18} color={c.primary} />
+              <Ionicons name="book-outline" size={18} color={c.primary} />
               <Text style={{ color: c.text, fontWeight: "700" }}>
-                View Results
+                My Quizzes
               </Text>
             </Pressable>
           </View>
@@ -195,24 +225,58 @@ export default function TeacherDashboardScreen() {
               </Pressable>
             </View>
 
-            <View style={s.emptyBox}>
-              <View style={s.emptyIcon}>
-                <Ionicons name="book-outline" size={20} color={c.primary} />
+            {recentQuizzes.length > 0 ? (
+              <View style={{ gap: 10 }}>
+                {recentQuizzes.map((quiz) => (
+                  <Pressable
+                    key={quiz.id}
+                    onPress={() =>
+                      router.push(`/(teacher)/quiz/${quiz.id}` as never)
+                    }
+                    style={({ pressed }) => ({
+                      padding: 12,
+                      borderRadius: 12,
+                      borderWidth: 1,
+                      borderColor: c.border,
+                      backgroundColor: c.surface,
+                      gap: 4,
+                      opacity: pressed ? 0.8 : 1,
+                    })}
+                  >
+                    <Text
+                      style={{ color: c.text, fontWeight: "700" }}
+                      numberOfLines={1}
+                    >
+                      {quiz.title}
+                    </Text>
+                    <Text style={{ color: c.muted, fontSize: 12 }} numberOfLines={1}>
+                      {capitalize(quiz.difficulty)} · {quiz.question_count}{" "}
+                      {quiz.question_count === 1 ? "question" : "questions"} ·{" "}
+                      {quiz.topic}
+                    </Text>
+                  </Pressable>
+                ))}
               </View>
-              <Text style={{ color: c.text, fontSize: 15, fontWeight: "700" }}>
-                No quizzes yet
-              </Text>
-              <Text
-                style={{
-                  color: c.muted,
-                  fontSize: 13,
-                  textAlign: "center",
-                  lineHeight: 19,
-                }}
-              >
-                Your AI-generated quizzes will appear here once you create them.
-              </Text>
-            </View>
+            ) : (
+              <View style={s.emptyBox}>
+                <View style={s.emptyIcon}>
+                  <Ionicons name="book-outline" size={20} color={c.primary} />
+                </View>
+                <Text style={{ color: c.text, fontSize: 15, fontWeight: "700" }}>
+                  {quizzes === null && !loadError ? "Loading quizzes..." : "No quizzes yet"}
+                </Text>
+                <Text
+                  style={{
+                    color: c.muted,
+                    fontSize: 13,
+                    textAlign: "center",
+                    lineHeight: 19,
+                  }}
+                >
+                  Quizzes you generate with AI or create manually will appear here.
+                </Text>
+              </View>
+            )}
           </View>
 
           <View style={s.sectionCard}>

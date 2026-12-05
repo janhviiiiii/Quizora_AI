@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { usePathname, useRouter } from "expo-router";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Modal,
   Pressable,
@@ -13,6 +13,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAuth } from "@/context/auth";
+import { formatTimeAgo, useNotifications } from "@/hooks/use-notifications";
+import type { AppNotification } from "@/types/notification.types";
 import { createTeacherStyles } from "@/features/teacher/teacher.styles";
 import { usePalette } from "@/lib/colors";
 
@@ -87,11 +89,52 @@ export default function TeacherShell({ children }: { children: ReactNode }) {
   const teacherName = user?.fullname?.trim() || "Teacher";
   const initials = getInitials(teacherName);
 
+  // Pop-up shown the moment a new notification arrives.
+  const [toast, setToast] = useState<AppNotification | null>(null);
+  const showToast = useCallback((n: AppNotification) => setToast(n), []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const id = setTimeout(() => setToast(null), 6000);
+    return () => clearTimeout(id);
+  }, [toast]);
+
+  const {
+    notifications,
+    unreadCount,
+    loading: notifLoading,
+    error: notifError,
+    refresh: refreshNotifications,
+    markRead,
+    markAllRead,
+  } = useNotifications(user?.id, showToast);
+
+  const openNotifications = () => {
+    setNotifOpen(true);
+    void refreshNotifications();
+  };
+
+  const openNotification = (id: string, classroomId: string | null) => {
+    void markRead(id);
+    setNotifOpen(false);
+    if (classroomId) {
+      router.push(`/(teacher)/classroom/${classroomId}` as never);
+    }
+  };
+
   // Route groups strip parentheses from the pathname, so "/(teacher)" and "/(teacher)/quizzes"
   // resolve to "/" and "/quizzes" respectively.
   const isActiveRoute = (item: (typeof NAV_ITEMS)[number]) => {
     if (item.href === "/(teacher)") {
       return pathname === "/" || pathname === "/teacher";
+    }
+    // Quiz detail / manual creation pages belong to "My Quizzes".
+    if (item.match === "/quizzes" && pathname.startsWith("/quiz/")) {
+      return true;
+    }
+    // Classroom detail pages belong to "Students".
+    if (item.match === "/students" && pathname.startsWith("/classroom/")) {
+      return true;
     }
     return (
       pathname === item.match ||
@@ -161,12 +204,40 @@ export default function TeacherShell({ children }: { children: ReactNode }) {
 
         <View style={s.headerRight}>
           <Pressable
-            onPress={() => setNotifOpen(true)}
+            onPress={openNotifications}
             style={s.iconButton}
             accessibilityRole="button"
-            accessibilityLabel="Notifications"
+            accessibilityLabel={
+              unreadCount > 0
+                ? `Notifications, ${unreadCount} unread`
+                : "Notifications"
+            }
           >
-            <Ionicons name="notifications-outline" size={19} color={c.muted} />
+            <Ionicons
+              name={unreadCount > 0 ? "notifications" : "notifications-outline"}
+              size={19}
+              color={unreadCount > 0 ? c.primary : c.muted}
+            />
+            {unreadCount > 0 && (
+              <View
+                style={{
+                  position: "absolute",
+                  top: -4,
+                  right: -4,
+                  minWidth: 18,
+                  height: 18,
+                  paddingHorizontal: 4,
+                  borderRadius: 9,
+                  backgroundColor: c.danger,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Text style={{ color: "#FFFFFF", fontSize: 10, fontWeight: "800" }}>
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </Text>
+              </View>
+            )}
           </Pressable>
 
           <Pressable
@@ -215,6 +286,51 @@ export default function TeacherShell({ children }: { children: ReactNode }) {
 
         <View style={s.mainContent}>{children}</View>
       </View>
+
+      {/* Live notification pop-up */}
+      {toast && (
+        <Pressable
+          onPress={() => {
+            setToast(null);
+            openNotification(toast.id, toast.classroom_id);
+          }}
+          accessibilityRole="alert"
+          style={{
+            position: "absolute",
+            top: 76,
+            right: 16,
+            left: isTabletOrWide ? undefined : 16,
+            width: isTabletOrWide ? 340 : undefined,
+            zIndex: 50,
+            elevation: 12,
+            flexDirection: "row",
+            gap: 10,
+            padding: 14,
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: c.primary,
+            backgroundColor: c.card,
+          }}
+        >
+          <Ionicons name="person-add" size={20} color={c.primary} style={{ marginTop: 2 }} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ color: c.text, fontSize: 14, fontWeight: "800" }}>
+              {toast.title}
+            </Text>
+            <Text style={{ color: c.muted, fontSize: 13, lineHeight: 18 }}>
+              {toast.body}
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => setToast(null)}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss notification"
+          >
+            <Ionicons name="close" size={18} color={c.muted} />
+          </Pressable>
+        </Pressable>
+      )}
 
       {/* Mobile Navigation Drawer */}
       <Modal
@@ -279,28 +395,96 @@ export default function TeacherShell({ children }: { children: ReactNode }) {
         onRequestClose={() => setNotifOpen(false)}
       >
         <Pressable style={s.modalBackdrop} onPress={() => setNotifOpen(false)}>
-          <Pressable style={s.dropdownCard}>
-            <Text
+          <Pressable style={[s.dropdownCard, { width: 320, maxWidth: "92%" }]}>
+            <View
               style={{
-                color: c.text,
-                fontSize: 14,
-                fontWeight: "700",
+                flexDirection: "row",
+                justifyContent: "space-between",
+                alignItems: "center",
                 paddingHorizontal: 8,
                 paddingTop: 4,
               }}
             >
-              Notifications
-            </Text>
-            <Text
-              style={{
-                color: c.muted,
-                fontSize: 13,
-                lineHeight: 19,
-                padding: 8,
-              }}
-            >
-              No new notifications right now.
-            </Text>
+              <Text style={{ color: c.text, fontSize: 14, fontWeight: "700" }}>
+                Notifications
+              </Text>
+              {unreadCount > 0 && (
+                <Pressable
+                  onPress={() => void markAllRead()}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                >
+                  <Text style={{ color: c.primary, fontSize: 12, fontWeight: "700" }}>
+                    Mark all as read
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+
+            {notifError ? (
+              <Text style={{ color: c.danger, fontSize: 13, padding: 8 }}>
+                {notifError}
+              </Text>
+            ) : notifLoading && notifications.length === 0 ? (
+              <Text style={{ color: c.muted, fontSize: 13, padding: 8 }}>
+                Loading...
+              </Text>
+            ) : notifications.length === 0 ? (
+              <Text
+                style={{ color: c.muted, fontSize: 13, lineHeight: 19, padding: 8 }}
+              >
+                No notifications yet. You will be notified when a student joins
+                one of your classrooms.
+              </Text>
+            ) : (
+              <ScrollView style={{ maxHeight: 360 }}>
+                {notifications.map((n) => (
+                  <Pressable
+                    key={n.id}
+                    onPress={() => openNotification(n.id, n.classroom_id)}
+                    accessibilityRole="button"
+                    style={({ pressed }) => ({
+                      flexDirection: "row",
+                      gap: 10,
+                      padding: 10,
+                      borderRadius: 10,
+                      backgroundColor: n.is_read ? "transparent" : c.primarySoft,
+                      opacity: pressed ? 0.75 : 1,
+                      marginBottom: 4,
+                    })}
+                  >
+                    <Ionicons
+                      name="person-add-outline"
+                      size={18}
+                      color={n.is_read ? c.muted : c.primary}
+                      style={{ marginTop: 2 }}
+                    />
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={{ color: c.text, fontSize: 13, fontWeight: "700" }}>
+                        {n.title}
+                      </Text>
+                      <Text style={{ color: c.muted, fontSize: 12, lineHeight: 17 }}>
+                        {n.body}
+                      </Text>
+                      <Text style={{ color: c.muted, fontSize: 11 }}>
+                        {formatTimeAgo(n.created_at)}
+                      </Text>
+                    </View>
+                    {!n.is_read && (
+                      <View
+                        style={{
+                          width: 8,
+                          height: 8,
+                          borderRadius: 4,
+                          backgroundColor: c.primary,
+                          marginTop: 6,
+                        }}
+                      />
+                    )}
+                  </Pressable>
+                ))}
+              </ScrollView>
+            )}
           </Pressable>
         </Pressable>
       </Modal>

@@ -155,9 +155,11 @@ export const styles = StyleSheet.create({
     textAlignVertical: "top",
   },
 
+  // Icon, letter and input share a 24px line box. Top alignment keeps the
+  // label level with the first line when an option wraps to several lines.
   optionRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 10,
     backgroundColor: "#222222",
     borderRadius: 9,
@@ -171,17 +173,167 @@ export const styles = StyleSheet.create({
     borderColor: "#4ADE80",
   },
 
+  optionControl: {
+    height: 24,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
   optionLetter: {
     color: "#AAAAAA",
     fontSize: 14,
     fontWeight: "600",
+    lineHeight: 20,
+    paddingVertical: 2,
+    includeFontPadding: false,
   },
 
   optionInput: {
     flex: 1,
     minWidth: 0,
+    minHeight: 24,
     color: "#FFFFFF",
     fontSize: 14,
-    padding: 0,
+    lineHeight: 20,
+    paddingHorizontal: 0,
+    paddingTop: 2,
+    paddingBottom: 2,
+    margin: 0,
+    textAlignVertical: "top",
+    includeFontPadding: false,
+  },
+
+  hintText: {
+    color: "#777777",
+    fontSize: 12,
+  },
+
+  rowBetween: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 12,
+  },
+
+  buttonRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+  },
+
+  secondaryButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#B69AFF",
+    backgroundColor: "#2A203B",
+  },
+
+  secondaryButtonText: {
+    color: "#B69AFF",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+
+  dangerButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#F87171",
+    backgroundColor: "#321B1B",
+  },
+
+  dangerButtonText: {
+    color: "#F87171",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+
+  successBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#4ADE80",
+    backgroundColor: "#14291D",
+  },
+
+  successText: {
+    color: "#4ADE80",
+    fontSize: 14,
+    fontWeight: "600",
+    flexShrink: 1,
+  },
+
+  errorBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#F87171",
+    backgroundColor: "#321B1B",
+  },
+
+  centered: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 48,
+    gap: 12,
+  },
+
+  quizCard: {
+    backgroundColor: "#171717",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#292929",
+    padding: 16,
+    gap: 8,
+  },
+
+  quizTitle: {
+    color: "#FFFFFF",
+    fontSize: 17,
+    fontWeight: "700",
+    flexShrink: 1,
+  },
+
+  metaRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 12,
+  },
+
+  metaText: {
+    color: "#AAAAAA",
+    fontSize: 13,
+  },
+
+  badge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: "#2A203B",
+  },
+
+  badgeText: {
+    color: "#B69AFF",
+    fontSize: 12,
+    fontWeight: "700",
   },
 });

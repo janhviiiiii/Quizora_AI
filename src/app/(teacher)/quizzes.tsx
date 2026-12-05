@@ -1,6 +1,5 @@
-// 	Display saved quizzes
-import PlaceholderScreen from "@/components/placeholder-screen";
+import QuizzesScreen from "@/features/teacher/QuizzesScreen";
 
 export default function TeacherQuizzes() {
-  return <PlaceholderScreen title="My Quizzes" />;
+  return <QuizzesScreen />;
 }
