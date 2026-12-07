@@ -21,10 +21,12 @@ import TimerBadge from "@/components/live/TimerBadge";
 import { styles } from "@/features/teacher/generate.styles";
 import { useLiveSession } from "@/hooks/use-live-session";
 import { confirmAction } from "@/lib/confirm";
+import { applyParticipantUpdate } from "@/lib/live-leaderboard";
 import { shareCodeLabel, shareRoomCode } from "@/lib/share-code";
 import { formatDuration, sessionService } from "@/services/session.service";
 import type {
   LiveLeaderboardEntry,
+  LiveParticipantUpdate,
   SessionParticipant,
   SessionResults,
 } from "@/types/session.types";
@@ -81,8 +83,14 @@ export default function TeacherSessionScreen() {
     [id],
   );
 
+  // Leaderboard rows pushed over the WebSocket are merged locally.
+  const onParticipant = useCallback(
+    (update: LiveParticipantUpdate) => setLeaderboard((prev) => applyParticipantUpdate(prev, update)),
+    [],
+  );
+
   const { state, loading, error, connected, refresh, remainingSeconds, timeUp } =
-    useLiveSession(id, { asTeacher: true, onRefresh: fetchExtras });
+    useLiveSession(id, { asTeacher: true, onRefresh: fetchExtras, onParticipant });
 
   const status = state?.status;
 

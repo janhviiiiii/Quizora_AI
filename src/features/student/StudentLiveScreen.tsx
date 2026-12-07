@@ -29,10 +29,12 @@ import TimerBadge from "@/components/live/TimerBadge";
 import { styles } from "@/features/teacher/generate.styles";
 import { useLiveSession } from "@/hooks/use-live-session";
 import { confirmAction } from "@/lib/confirm";
+import { applyParticipantUpdate } from "@/lib/live-leaderboard";
 import { formatDuration, sessionService } from "@/services/session.service";
 import type {
   AssessmentQuestion,
   LiveLeaderboardEntry,
+  LiveParticipantUpdate,
   SessionResults,
 } from "@/types/session.types";
 
@@ -54,8 +56,14 @@ export default function StudentLiveScreen() {
     [id],
   );
 
+  // Leaderboard rows pushed over the WebSocket are merged locally.
+  const onParticipant = useCallback(
+    (update: LiveParticipantUpdate) => setLeaderboard((prev) => applyParticipantUpdate(prev, update)),
+    [],
+  );
+
   const { state, loading, error, connected, refresh, remainingSeconds, timeUp } =
-    useLiveSession(id, { asTeacher: false, onRefresh: fetchLeaderboard });
+    useLiveSession(id, { asTeacher: false, onRefresh: fetchLeaderboard, onParticipant });
 
   const [questions, setQuestions] = useState<AssessmentQuestion[] | null>(null);
   const [answers, setAnswers] = useState<Record<number, number>>({});

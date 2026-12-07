@@ -1,23 +1,19 @@
-// Postgres-changes subscription helper for Supabase Realtime.
+// Supabase Realtime helper for live sessions.
 //
 // - Realtime enforces RLS, so the socket must carry the user's JWT; otherwise
 //   the server silently delivers nothing.
-// - A unique topic per subscription avoids reusing a channel that is still
-//   closing (e.g. React dev double-mount), which would drop events.
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
 import { supabase } from "@/lib/supabase";
 
-export type TableChange = {
-  table: string;
-  event: "INSERT" | "UPDATE" | "DELETE" | "*";
-  filter?: string;
-};
-
-export function subscribeToChanges(
-  name: string,
-  changes: TableChange[],
-  onChange: () => void,
+// Private Broadcast channel (WebSocket push from the database).
+// - The topic must match exactly what the database sends to, so an existing
+//   channel with the same topic (e.g. React dev double-mount) is removed
+//   first instead of being reused while it closes.
+// - Private: the server checks RLS on realtime.messages before joining.
+export function subscribeToBroadcast(
+  topic: string,
+  handlers: Record<string, (payload: unknown) => void>,
   onStatus?: (status: string) => void,
 ): () => void {
   let channel: RealtimeChannel | null = null;
@@ -27,24 +23,15 @@ export function subscribeToChanges(
     const { data } = await supabase.auth.getSession();
     const token = data.session?.access_token;
     if (token) await supabase.realtime.setAuth(token);
+
+    const existing = supabase.getChannels().find((c) => c.topic === `realtime:${topic}`);
+    if (existing) await supabase.removeChannel(existing);
     if (cancelled) return;
 
-    const topic = `${name}:${Date.now()}:${Math.random().toString(36).slice(2)}`;
-    let next = supabase.channel(topic);
-
-    for (const change of changes) {
-      next = next.on(
-        "postgres_changes",
-        {
-          event: change.event,
-          schema: "public",
-          table: change.table,
-          ...(change.filter ? { filter: change.filter } : {}),
-        },
-        () => onChange(),
-      );
+    let next = supabase.channel(topic, { config: { private: true } });
+    for (const [event, handler] of Object.entries(handlers)) {
+      next = next.on("broadcast", { event }, (message) => handler(message.payload));
     }
-
     channel = next.subscribe((status) => onStatus?.(status));
   })();
 

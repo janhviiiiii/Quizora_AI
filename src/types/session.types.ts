@@ -41,7 +41,19 @@ export interface LiveAssessment {
 }
 
 // Live leaderboard row: score/rank only after the participant is finalized.
+// One leaderboard row pushed over the live WebSocket channel.
+export interface LiveParticipantUpdate {
+  key: string;
+  display_name: string;
+  answered_count: number;
+  submitted: boolean;
+  score: number | null;
+  time_taken_seconds: number | null;
+}
+
 export interface LiveLeaderboardEntry {
+  // Opaque per-session row id; matches LiveParticipantUpdate.key.
+  key?: string;
   rank: number | null;
   display_name: string;
   score: number | null;
@@ -134,6 +146,24 @@ export interface MyLiveResult {
   total_questions: number;
   rank: number;
   participant_count: number;
+  // From get_my_result_history (null when unknown / quiz or classroom deleted).
+  topic?: string | null;
+  difficulty?: string | null;
+  classroom_id?: string | null;
+  classroom_name?: string | null;
+  time_taken_seconds?: number | null;
+}
+
+// A live quiz in one of the student's classrooms that they have not joined.
+export interface ClassroomLiveSession {
+  session_id: string;
+  quiz_title: string;
+  classroom_id: string;
+  classroom_name: string;
+  status: "waiting" | "active";
+  room_code: string;
+  total_questions: number;
+  ends_at: string | null;
 }
 
 // Student's waiting/active participation (for "resume").
