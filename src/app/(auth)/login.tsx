@@ -1,7 +1,8 @@
 import type { ComponentRef } from "react";
 import { useRef, useState } from "react";
 import type { TextInput } from "react-native";
-import { StyleSheet, Text } from "react-native";
+import { Pressable, StyleSheet, Text } from "react-native";
+import { useRouter } from "expo-router";
 
 import { Field, PrimaryButton, RoleToggle } from "@/components/auth-ui";
 import AuthScreen from "@/components/auth/auth-screen";
@@ -13,6 +14,7 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Login() {
   const { login } = useAuth();
+  const router = useRouter();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -118,6 +120,20 @@ export default function Login() {
         secure
       />
 
+      <Pressable
+        onPress={() =>
+          router.push({
+            pathname: "/forgot-password",
+            params: emailPattern.test(trimmedEmail) ? { email: trimmedEmail } : {},
+          } as never)
+        }
+        accessibilityRole="link"
+        hitSlop={8}
+        style={styles.forgot}
+      >
+        <Text style={styles.forgotText}>Forgot password?</Text>
+      </Pressable>
+
       {loginError !== "" && (
         <Text
           accessibilityRole="alert"
@@ -137,6 +153,15 @@ export default function Login() {
 }
 
 const styles = StyleSheet.create({
+  forgot: {
+    alignSelf: "flex-end",
+    marginTop: -6,
+  },
+  forgotText: {
+    color: colors.primary,
+    fontWeight: "700",
+    fontSize: 14,
+  },
   loginError: {
     backgroundColor: colors.dangerBg,
     color: colors.danger,

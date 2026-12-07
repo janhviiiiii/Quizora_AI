@@ -1,5 +1,31 @@
 import { createLoginClient, supabase } from "@/lib/supabase";
 
+// Same rules as sign-up.
+function assertStrongPassword(password: string) {
+  const missing = [
+    { met: [...password].length >= 8, label: "at least 8 characters" },
+    { met: /\p{Lu}/u.test(password), label: "an uppercase letter" },
+    { met: /\p{Ll}/u.test(password), label: "a lowercase letter" },
+    { met: /[\p{P}\p{S}]/u.test(password), label: "a special character (such as ! or @)" },
+  ].filter(({ met }) => !met);
+  if (missing.length) {
+    throw new Error(`Password needs ${missing.map(({ label }) => label).join(", ")}.`);
+  }
+}
+
+function resetErrorMessage(error: { message?: string; code?: string; status?: number }) {
+  if (error.status === 429 || /rate limit|after \d+ seconds/i.test(error.message ?? "")) {
+    return "Too many reset emails were requested. Please wait a few minutes and try again.";
+  }
+  if (error.code === "same_password") {
+    return "New password must be different from your old password.";
+  }
+  if (error.code === "weak_password") {
+    return "Choose a stronger password.";
+  }
+  return error.message || "Unable to reset your password. Please try again.";
+}
+
 export type Role = "teacher" | "student";
 
 export type Profile = {
@@ -118,16 +144,7 @@ export const authService = {
   // Verifies the current password on a separate, temporary client (so the
   // app session is untouched), then sets the new password.
   async changePassword(email: string, currentPassword: string, newPassword: string) {
-    // Same rules as sign-up.
-    const missing = [
-      { met: [...newPassword].length >= 8, label: "at least 8 characters" },
-      { met: /\p{Lu}/u.test(newPassword), label: "an uppercase letter" },
-      { met: /\p{Ll}/u.test(newPassword), label: "a lowercase letter" },
-      { met: /[\p{P}\p{S}]/u.test(newPassword), label: "a special character (such as ! or @)" },
-    ].filter(({ met }) => !met);
-    if (missing.length) {
-      throw new Error(`Password needs ${missing.map(({ label }) => label).join(", ")}.`);
-    }
+    assertStrongPassword(newPassword);
     if (newPassword === currentPassword) {
       throw new Error("New password must be different from the current one.");
     }
@@ -143,6 +160,51 @@ export const authService = {
 
     const { error } = await supabase.auth.updateUser({ password: newPassword });
     if (error) throw new Error(error.message || "Unable to change your password.");
+  },
+
+  // Forgot password, step 1: email a one-time reset code.
+  // Supabase answers the same way whether or not the email is registered,
+  // so this does not reveal which accounts exist.
+  async sendPasswordReset(email: string) {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
+    if (error) throw new Error(resetErrorMessage(error));
+  },
+
+  // Forgot password, step 2: verify the code and set the new password.
+  // Runs on a temporary client, so the user is not signed in by the reset;
+  // all existing sessions are signed out and they log in with the new password.
+  async resetPasswordWithCode(email: string, code: string, newPassword: string) {
+    const token = code.replace(/\s+/g, "");
+    if (!/^\d{6,10}$/.test(token)) {
+      throw new Error("Enter the numeric code from the email.");
+    }
+    assertStrongPassword(newPassword);
+
+    const client = createLoginClient();
+    let verified = false;
+    try {
+      const { data, error } = await client.auth.verifyOtp({
+        email: email.trim(),
+        token,
+        type: "recovery",
+      });
+      if (error || !data.session) {
+        throw new Error("This code is invalid or has expired. Request a new code and try again.");
+      }
+      verified = true;
+
+      const { error: updateError } = await client.auth.updateUser({ password: newPassword });
+      if (updateError) throw new Error(resetErrorMessage(updateError));
+    } finally {
+      if (verified) {
+        try {
+          await client.auth.signOut({ scope: "global" });
+        } catch {
+          console.warn("Unable to sign out after the password reset.");
+        }
+      }
+      await client.auth.dispose();
+    }
   },
 
   getProfile,

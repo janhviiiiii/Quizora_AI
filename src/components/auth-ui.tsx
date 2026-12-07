@@ -36,7 +36,7 @@ export function Field({
   value: string;
   onChangeText: (t: string) => void;
   secure?: boolean;
-  keyboardType?: "default" | "email-address";
+  keyboardType?: "default" | "email-address" | "number-pad";
   autoCapitalize?: "none" | "words";
   error?: string;
   inputRef?: Ref<ComponentRef<typeof TextInput>>;
