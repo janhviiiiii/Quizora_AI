@@ -12,6 +12,7 @@ export const LIMITS = {
   title: 150,
   topic: 300,
   subtopics: 300,
+  instructions: 300,
   questionText: 1000,
   option: 300,
   explanation: 2000,

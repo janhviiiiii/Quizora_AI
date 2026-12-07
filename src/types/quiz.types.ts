@@ -6,6 +6,9 @@ export interface MCQQuestion {
   options: string[];
   correct_answer: number;
   explanation: string;
+  // AI drafts only: warnings from the server's consistency checks.
+  // Never saved; cleared when the teacher marks the question as checked.
+  review_flags?: string[];
 }
 
 export interface GenerateQuizRequest {
@@ -15,6 +18,8 @@ export interface GenerateQuizRequest {
   count: number;
   // Practice mode: missed questions (with correct answers) to re-test.
   focus?: string[];
+  // Optional free-text requirements, e.g. audience, exam style, code snippets.
+  instructions?: string;
   // true = new questions ("Generate again"); false = reuse an identical
   // request from earlier today without spending an AI generation.
   fresh?: boolean;

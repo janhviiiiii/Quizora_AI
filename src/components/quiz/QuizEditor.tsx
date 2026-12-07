@@ -21,12 +21,19 @@ import {
   validateQuizDraft,
 } from "@/features/quiz/quiz.validation";
 import { styles } from "@/features/teacher/generate.styles";
+import { confirmAction } from "@/lib/confirm";
 import type { MCQQuestion, QuizDraft } from "@/types/quiz.types";
 
 type Props = {
   initialDraft: QuizDraft;
   submitLabel: string;
   onSubmit: (draft: QuizDraft) => Promise<void>;
+  // Optional second save action, e.g. "Save & Host Live".
+  secondarySubmit?: {
+    label: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    onSubmit: (draft: QuizDraft) => Promise<void>;
+  };
   questionsHeading?: string;
   footer?: ReactNode;
   disabled?: boolean;
@@ -36,16 +43,18 @@ export default function QuizEditor({
   initialDraft,
   submitLabel,
   onSubmit,
+  secondarySubmit,
   questionsHeading = "Questions",
   footer,
   disabled,
 }: Props) {
   const [draft, setDraft] = useState<QuizDraft>(initialDraft);
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState<"primary" | "secondary" | null>(null);
   const [error, setError] = useState("");
   const savingRef = useRef(false);
 
-  const locked = saving || disabled;
+  const locked = saving !== null || disabled;
+  const flaggedCount = draft.questions.filter((q) => q.review_flags?.length).length;
 
   // Keep the preset chips, plus the quiz's current value if it is custom.
   const presets: readonly number[] = TIME_PER_QUESTION_OPTIONS;
@@ -82,8 +91,10 @@ export default function QuizEditor({
     updateDraft({ questions: [...draft.questions, createEmptyQuestion()] });
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (which: "primary" | "secondary") => {
     if (savingRef.current || disabled) return;
+    const submit = which === "secondary" ? secondarySubmit?.onSubmit : onSubmit;
+    if (!submit) return;
 
     const validationError = validateQuizDraft(draft);
     if (validationError) {
@@ -92,16 +103,25 @@ export default function QuizEditor({
     }
 
     savingRef.current = true;
-    setSaving(true);
-    setError("");
-
     try {
-      await onSubmit(draft);
+      // AI questions flagged by the automatic checks need a human look first.
+      if (flaggedCount > 0) {
+        const proceed = await confirmAction(
+          "Unchecked AI warnings",
+          `${flaggedCount} question${flaggedCount === 1 ? " is" : "s are"} still flagged for review. Save anyway?`,
+          "Save anyway",
+        );
+        if (!proceed) return;
+      }
+
+      setSaving(which);
+      setError("");
+      await submit(draft);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to save the quiz.");
     } finally {
       savingRef.current = false;
-      setSaving(false);
+      setSaving(null);
     }
   };
 
@@ -159,6 +179,16 @@ export default function QuizEditor({
         </Text>
       </View>
 
+      {flaggedCount > 0 ? (
+        <View style={[styles.errorBanner, { backgroundColor: "#2A2210", borderColor: "#5C4A1A" }]}>
+          <Ionicons name="warning-outline" size={20} color="#FBBF24" />
+          <Text style={{ color: "#FBBF24", flexShrink: 1, lineHeight: 20 }}>
+            Automatic checks flagged {flaggedCount} question{flaggedCount === 1 ? "" : "s"} where the
+            AI may be wrong. Review the highlighted questions and mark them as checked.
+          </Text>
+        </View>
+      ) : null}
+
       {draft.questions.length === 0 ? (
         <View style={[styles.card, styles.centered]}>
           <Ionicons name="help-circle-outline" size={28} color="#B69AFF" />
@@ -194,19 +224,40 @@ export default function QuizEditor({
         </View>
       ) : null}
 
+      {secondarySubmit ? (
+        <TouchableOpacity
+          style={[styles.primaryButton, locked && styles.disabledButton]}
+          disabled={locked}
+          onPress={() => void handleSubmit("secondary")}
+          accessibilityRole="button"
+        >
+          {saving === "secondary" ? (
+            <ActivityIndicator color="#0B0B0B" />
+          ) : (
+            <Ionicons name={secondarySubmit.icon} size={20} color="#0B0B0B" />
+          )}
+          <Text style={styles.primaryButtonText}>
+            {saving === "secondary" ? "Saving..." : secondarySubmit.label}
+          </Text>
+        </TouchableOpacity>
+      ) : null}
+
       <TouchableOpacity
-        style={[styles.primaryButton, locked && styles.disabledButton]}
+        style={[
+          secondarySubmit ? styles.secondaryButton : styles.primaryButton,
+          locked && styles.disabledButton,
+        ]}
         disabled={locked}
-        onPress={handleSubmit}
+        onPress={() => void handleSubmit("primary")}
         accessibilityRole="button"
       >
-        {saving ? (
-          <ActivityIndicator color="#0B0B0B" />
+        {saving === "primary" ? (
+          <ActivityIndicator color={secondarySubmit ? "#B69AFF" : "#0B0B0B"} />
         ) : (
-          <Ionicons name="save-outline" size={20} color="#0B0B0B" />
+          <Ionicons name="save-outline" size={20} color={secondarySubmit ? "#B69AFF" : "#0B0B0B"} />
         )}
-        <Text style={styles.primaryButtonText}>
-          {saving ? "Saving..." : submitLabel}
+        <Text style={secondarySubmit ? styles.secondaryButtonText : styles.primaryButtonText}>
+          {saving === "primary" ? "Saving..." : submitLabel}
         </Text>
       </TouchableOpacity>
 

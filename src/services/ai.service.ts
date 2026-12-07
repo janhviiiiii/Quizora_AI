@@ -33,6 +33,7 @@ export async function generateQuiz(
         difficulty: request.difficulty,
         count: request.count,
         fresh: request.fresh === true,
+        ...(request.instructions?.trim() ? { instructions: request.instructions.trim() } : {}),
         ...(request.focus?.length ? { focus: request.focus } : {}),
       },
     }

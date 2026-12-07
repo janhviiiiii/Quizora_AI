@@ -64,8 +64,10 @@ function QuestionEditor({
       ),
     });
 
+  const flags = question.review_flags ?? [];
+
   return (
-    <View style={styles.questionCard}>
+    <View style={[styles.questionCard, flags.length > 0 && { borderColor: "#B98A1E" }]}>
       <View style={styles.questionHeader}>
         <Text style={styles.questionNumber}>Question {index + 1}</Text>
 
@@ -81,6 +83,36 @@ function QuestionEditor({
           </TouchableOpacity>
         )}
       </View>
+
+      {flags.length > 0 ? (
+        <View
+          style={{
+            gap: 8,
+            padding: 12,
+            borderRadius: 10,
+            borderWidth: 1,
+            borderColor: "#5C4A1A",
+            backgroundColor: "#2A2210",
+          }}
+        >
+          {flags.map((flag) => (
+            <View key={flag} style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
+              <Ionicons name="warning-outline" size={16} color="#FBBF24" style={{ marginTop: 2 }} />
+              <Text style={{ color: "#FBBF24", flexShrink: 1, lineHeight: 20 }}>{flag}</Text>
+            </View>
+          ))}
+          <TouchableOpacity
+            disabled={disabled}
+            onPress={() => update({ review_flags: undefined })}
+            accessibilityRole="button"
+            style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start" }}
+            hitSlop={6}
+          >
+            <Ionicons name="checkmark-done-outline" size={17} color="#4ADE80" />
+            <Text style={{ color: "#4ADE80", fontWeight: "700" }}>I&apos;ve checked this question</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
 
       <TextInput
         style={[styles.input, styles.multilineInput]}

@@ -1,7 +1,7 @@
 // Teacher "Live Sessions": create a session and list active/past sessions.
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -47,6 +47,9 @@ function formatDate(value: string) {
 
 export default function LiveSessionsScreen() {
   const router = useRouter();
+  // ?quiz=<id>: arrived from "Save & Host Live"; preselect that quiz.
+  const { quiz: quizParam } = useLocalSearchParams<{ quiz?: string }>();
+  const [hostNotice, setHostNotice] = useState("");
 
   const [quizzes, setQuizzes] = useState<QuizSummary[]>([]);
   const [classrooms, setClassrooms] = useState<ClassroomSummary[]>([]);
@@ -109,6 +112,20 @@ export default function LiveSessionsScreen() {
       void fetchAll();
     }, [fetchAll]),
   );
+
+  // Preselect the quiz passed in from "Save & Host Live" once quizzes have loaded.
+  const preselected = quizParam ? quizzes.find((q) => q.id === quizParam) : undefined;
+  if (preselected && quizId !== preselected.id) {
+    selectQuiz(preselected);
+    setHostNotice(
+      `"${preselected.title}" is saved and selected. Choose who can join and the duration, then start the live quiz.`,
+    );
+  }
+
+  // Clear the param once applied, so later visits don't reselect it.
+  useEffect(() => {
+    if (quizParam && quizId === quizParam) router.setParams({ quiz: undefined });
+  }, [quizParam, quizId, router]);
   useFocusPolling(fetchSessions);
 
   const selectedQuiz = quizzes.find((q) => q.id === quizId) ?? null;
@@ -231,6 +248,18 @@ export default function LiveSessionsScreen() {
       {/* Create session */}
       <View style={styles.card}>
         <Text style={styles.sectionHeading}>Start a Live Quiz</Text>
+
+        {hostNotice ? (
+          <View
+            style={[
+              styles.errorBanner,
+              { borderColor: "#2F6B45", backgroundColor: "#12261A" },
+            ]}
+          >
+            <Ionicons name="checkmark-circle-outline" size={20} color="#4ADE80" />
+            <Text style={{ color: "#4ADE80", flexShrink: 1, lineHeight: 20 }}>{hostNotice}</Text>
+          </View>
+        ) : null}
 
         <Text style={styles.label}>1. Select a quiz</Text>
         {quizzes.length === 0 ? (

@@ -42,6 +42,7 @@ export default function GenerateQuizScreen() {
 
   const [topic, setTopic] = useState(practice?.topic.slice(0, LIMITS.topic) ?? "");
   const [subtopics, setSubtopics] = useState("");
+  const [instructions, setInstructions] = useState("");
   const [difficulty, setDifficulty] = useState<Difficulty>(practice?.difficulty ?? "medium");
   const [count, setCount] = useState<QuestionCount>(
     practice ? (practice.items.length > 3 ? 5 : 3) : DEFAULT_AI_QUESTION_COUNT,
@@ -110,6 +111,10 @@ export default function GenerateQuizScreen() {
       setError(`Subtopics cannot exceed ${LIMITS.subtopics} characters.`);
       return;
     }
+    if (instructions.trim().length > LIMITS.instructions) {
+      setError(`Instructions cannot exceed ${LIMITS.instructions} characters.`);
+      return;
+    }
     if (!AI_QUESTION_COUNTS.includes(count)) {
       setError("Please select 3, 5 or 10 questions.");
       return;
@@ -137,6 +142,7 @@ export default function GenerateQuizScreen() {
         difficulty,
         count,
         focus: practice?.items.map(focusText),
+        instructions,
         // "Generate again" wants new questions; a first request may reuse today's identical one.
         fresh: draft !== null,
       });
@@ -178,6 +184,12 @@ export default function GenerateQuizScreen() {
   const handleSave = async (finalDraft: QuizDraft) => {
     const id = await quizService.createQuiz(finalDraft);
     router.replace(`/(teacher)/quiz/${id}?saved=1` as never);
+  };
+
+  // Save, then open Live Sessions with this quiz preselected and ready to host.
+  const handleSaveAndHost = async (finalDraft: QuizDraft) => {
+    const id = await quizService.createQuiz(finalDraft);
+    router.replace(`/(teacher)/sessions?quiz=${id}` as never);
   };
 
   return (
@@ -286,6 +298,24 @@ export default function GenerateQuizScreen() {
         />
         <Text style={styles.hintText}>Separate multiple subtopics with commas.</Text>
 
+        <Text style={styles.label}>Instructions for the AI (optional)</Text>
+        <TextInput
+          style={[styles.input, styles.multilineInput]}
+          multiline
+          placeholder="e.g. For 2nd-year BCA students, exam-style questions with short code snippets"
+          placeholderTextColor="#777777"
+          value={instructions}
+          onChangeText={(value) => {
+            setInstructions(value);
+            setError("");
+          }}
+          maxLength={LIMITS.instructions}
+          editable={!generating}
+        />
+        <Text style={styles.hintText}>
+          Describe the students&apos; level, exam style or anything the questions should include.
+        </Text>
+
         <Text style={styles.label}>Difficulty Level</Text>
         <ChipSelector
           options={DIFFICULTIES}
@@ -343,6 +373,11 @@ export default function GenerateQuizScreen() {
           key={editorKey}
           initialDraft={draft}
           submitLabel="Save Quiz"
+          secondarySubmit={{
+            label: "Save & Host Live",
+            icon: "radio-outline",
+            onSubmit: handleSaveAndHost,
+          }}
           questionsHeading="Review Questions"
           onSubmit={handleSave}
           disabled={generating}
