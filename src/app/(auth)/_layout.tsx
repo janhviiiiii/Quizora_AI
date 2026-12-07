@@ -1,25 +1,12 @@
 import { Redirect, Stack } from "expo-router";
-import { ActivityIndicator, View } from "react-native";
 
 import { useAuth } from "@/context/auth";
+import BrandSplash from "@/components/BrandSplash";
 
 export default function AuthLayout() {
   const { user, loading } = useAuth();
 
-  if (loading) {
-    return (
-      <View
-        style={{
-          flex: 1,
-          justifyContent: "center",
-          alignItems: "center",
-          backgroundColor: "#0B0B0B",
-        }}
-      >
-        <ActivityIndicator size="large" color="#A78BFA" />
-      </View>
-    );
-  }
+  if (loading) return <BrandSplash />;
 
   if (user) {
     return (

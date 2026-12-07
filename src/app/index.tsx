@@ -2,7 +2,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Link, Redirect } from "expo-router";
 import type { ElementRef } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import type { LayoutChangeEvent } from "react-native";
 import {
@@ -14,8 +14,10 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import BrandSplash from "@/components/BrandSplash";
 import GradientText from "@/components/GradientText";
 import { useAuth } from "@/context/auth";
+import { useHasMounted } from "@/hooks/use-has-mounted";
 import { styles } from "@/styles/landing.styles";
 
 const FEATURES = [
@@ -94,15 +96,11 @@ const BENEFITS = [
 ];
 
 export default function LandingPage() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const { width } = useWindowDimensions();
 
   // Keep the initial server and browser renders consistent.
-  const [hasMounted, setHasMounted] = useState(false);
-
-  useEffect(() => {
-    setHasMounted(true);
-  }, []);
+  const hasMounted = useHasMounted();
 
   // Responsive desktop layout is enabled after browser hydration.
   const isWide = hasMounted && width >= 760;
@@ -114,6 +112,12 @@ export default function LandingPage() {
   const [sectionPositions, setSectionPositions] = useState<
     Partial<Record<SectionName, number>>
   >({});
+
+  // Wait for the saved session to be restored before choosing a screen;
+  // otherwise signed-in users see the landing page flash before the redirect.
+  if (loading) {
+    return <BrandSplash />;
+  }
 
   // Redirect authenticated users to the application based on their stored role.
   if (user) {
