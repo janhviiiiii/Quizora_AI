@@ -1,7 +1,7 @@
 // Compact analytics controls: segmented tabs and a modal dropdown.
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 
 export function SegmentedTabs<T extends string>({
   value,
@@ -12,18 +12,24 @@ export function SegmentedTabs<T extends string>({
   options: { value: T; label: string; icon: keyof typeof Ionicons.glyphMap }[];
   onChange: (value: T) => void;
 }) {
+  // Phones: tabs fill the row and share it equally so they never run past
+  // the screen edge; very narrow screens drop the icons to keep labels whole.
+  const { width } = useWindowDimensions();
+  const compact = width < 600;
+  const showIcons = width >= 480;
+
   return (
     <View
       accessibilityRole="tablist"
       style={{
         flexDirection: "row",
-        padding: 4,
-        gap: 4,
+        padding: 5,
+        gap: 5,
         borderRadius: 14,
         backgroundColor: "#171717",
         borderWidth: 1,
         borderColor: "#292929",
-        alignSelf: "flex-start",
+        alignSelf: compact ? "stretch" : "flex-start",
         maxWidth: "100%",
       }}
     >
@@ -34,24 +40,39 @@ export function SegmentedTabs<T extends string>({
             key={o.value}
             onPress={() => onChange(o.value)}
             accessibilityRole="tab"
+            accessibilityLabel={o.label}
             accessibilityState={{ selected: active }}
             style={{
               flexDirection: "row",
               alignItems: "center",
+              justifyContent: "center",
               gap: 6,
-              paddingHorizontal: 14,
+              paddingHorizontal: compact ? 10 : 14,
               paddingVertical: 9,
+              minHeight: 40,
               borderRadius: 10,
               backgroundColor: active ? "#2A203B" : "transparent",
               borderWidth: 1,
               borderColor: active ? "#B69AFF66" : "transparent",
+              flexGrow: compact ? 1 : 0,
               flexShrink: 1,
+              flexBasis: compact ? 0 : "auto",
+              minWidth: 0,
             }}
           >
-            <Ionicons name={o.icon} size={15} color={active ? "#B69AFF" : "#AAAAAA"} />
+            {showIcons ? (
+              <Ionicons name={o.icon} size={15} color={active ? "#B69AFF" : "#AAAAAA"} />
+            ) : null}
             <Text
               numberOfLines={1}
-              style={{ color: active ? "#FFFFFF" : "#AAAAAA", fontWeight: active ? "800" : "600", fontSize: 13 }}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              style={{
+                flexShrink: 1,
+                color: active ? "#FFFFFF" : "#AAAAAA",
+                fontWeight: active ? "800" : "600",
+                fontSize: 13,
+              }}
             >
               {o.label}
             </Text>

@@ -16,7 +16,7 @@ export default function AiQuotaBadge({ quota }: { quota: AiQuota }) {
   const color = quota.paused || empty ? "#F87171" : quota.remaining === 1 ? "#FBBF24" : "#B69AFF";
 
   const text = quota.paused
-    ? "AI is paused: the shared AI quota is used up for now."
+    ? "AI generation is paused for a moment to protect the shared quota. Try again shortly."
     : empty
       ? `No AI generations left today${reset ? ` · resets ${reset}` : ""}`
       : `${quota.remaining} of ${quota.limit} AI generation${quota.limit === 1 ? "" : "s"} left today${
