@@ -105,7 +105,10 @@ npm run start     # Expo dev server (scan the QR code with Expo Go)
 npm run android
 npm run web
 npm run lint
+npm test          # unit tests (Node built-in runner, no extra packages)
 ```
+
+The unit tests in `tests/` cover quiz validation, live leaderboard ranking, teacher analytics, student stats and CSV export.
 
 ## AI usage limits
 
