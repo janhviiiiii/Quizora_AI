@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import type {
   ActiveParticipation,
   AssessmentQuestion,
+  ClassroomLiveSession,
   LiveAssessment,
   LiveLeaderboardEntry,
   LiveSessionState,
@@ -277,7 +278,25 @@ export const sessionService = {
     return (data ?? []) as ActiveParticipation[];
   },
 
+  // Live quizzes in my classrooms that I have not joined yet ([] if the
+  // backend function is not deployed yet).
+  async listMyClassroomLiveSessions(): Promise<ClassroomLiveSession[]> {
+    const { data, error } = await supabase.rpc("get_my_classroom_live_sessions");
+    if (error) {
+      if (error.code === "PGRST202") return [];
+      throw toError(error, "Unable to load live quizzes.");
+    }
+    return (data ?? []) as ClassroomLiveSession[];
+  },
+
+  // Own completed quizzes with topic, classroom and time taken.
+  // Falls back to the basic list if the newer function is not deployed yet.
   async getMyResults(): Promise<MyLiveResult[]> {
+    const detailed = await supabase.rpc("get_my_result_history");
+    if (!detailed.error) return (detailed.data ?? []) as MyLiveResult[];
+    if (detailed.error.code !== "PGRST202") {
+      throw toError(detailed.error, "Unable to load your results.");
+    }
     const { data, error } = await supabase.rpc("get_my_live_results");
     if (error) throw toError(error, "Unable to load your results.");
     return (data ?? []) as MyLiveResult[];

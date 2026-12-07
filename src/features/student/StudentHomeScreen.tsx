@@ -4,7 +4,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View, useWindowDimensions } from "react-native";
 
 import BarChart from "@/components/analytics/BarChart";
@@ -12,40 +12,30 @@ import JoinClassroomCard from "@/components/classroom/JoinClassroomCard";
 import { FadeIn, ProgressBar, PulseDot } from "@/components/live/motion";
 import RefreshButton from "@/components/RefreshButton";
 import RoomCodeInput from "@/components/student/RoomCodeInput";
+import ClassroomLiveCard from "@/components/student/ClassroomLiveCard";
 import StudentScreen from "@/components/student/StudentScreen";
+import {
+  AttemptRow,
+  C,
+  ClassroomRow,
+  Empty,
+  LinkText,
+  MiniStat,
+  Section,
+  band,
+  initials,
+  pct,
+} from "@/components/student/ui";
 import { useAuth } from "@/context/auth";
 import { useFocusPolling } from "@/hooks/use-focus-polling";
 import { classroomService } from "@/services/classroom.service";
 import { normalizeRoomCode, sessionService, validateRoomCode } from "@/services/session.service";
 import type { StudentClassroom } from "@/types/classroom.types";
-import type { ActiveParticipation, MyLiveResult } from "@/types/session.types";
-
-const C = {
-  card: "#151418",
-  border: "#26232E",
-  text: "#FFFFFF",
-  muted: "#A9A6B3",
-  faint: "#7D7988",
-  primary: "#B69AFF",
-  primaryDeep: "#8B6CF0",
-  success: "#4ADE80",
-  warning: "#FBBF24",
-  danger: "#F87171",
-};
-const MEDALS = ["#F5C451", "#C9CED6", "#D08B5B"];
-
-const pct = (r: MyLiveResult) => (r.total_questions > 0 ? (r.score / r.total_questions) * 100 : 0);
-const band = (p: number) => (p >= 75 ? C.success : p >= 50 ? C.warning : C.danger);
+import type { ActiveParticipation, ClassroomLiveSession, MyLiveResult } from "@/types/session.types";
 
 function greeting() {
   const h = new Date().getHours();
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-}
-
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return "S";
-  return (parts.length === 1 ? parts[0][0] : parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
 // Encouragement derived only from the student's real average.
@@ -54,191 +44,6 @@ function insight(avg: number | null, taken: number) {
   if (avg >= 80) return `Excellent work: you're averaging ${avg}% across ${taken} ${taken === 1 ? "quiz" : "quizzes"}.`;
   if (avg >= 50) return `Good progress: averaging ${avg}%. Review your answers to push higher.`;
   return `You're averaging ${avg}%. Reviewing missed questions is the fastest way to improve.`;
-}
-
-function formatDate(value: string | null) {
-  if (!value) return "";
-  return new Date(value).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-}
-
-// ---------------------------------------------------------------------------
-
-function Section({
-  title,
-  icon,
-  right,
-  children,
-}: {
-  title: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  right?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <View
-      style={{
-        flex: 1,
-        minWidth: 0,
-        backgroundColor: C.card,
-        borderWidth: 1,
-        borderColor: C.border,
-        borderRadius: 20,
-        padding: 18,
-        gap: 14,
-      }}
-    >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <View
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: 10,
-            backgroundColor: "#241D36",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Ionicons name={icon} size={16} color={C.primary} />
-        </View>
-        <Text style={{ flex: 1, color: C.text, fontSize: 16, fontWeight: "800" }}>{title}</Text>
-        {right}
-      </View>
-      {children}
-    </View>
-  );
-}
-
-function LinkText({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" hitSlop={10}>
-      <Text style={{ color: C.primary, fontWeight: "700", fontSize: 13 }}>{label}</Text>
-    </Pressable>
-  );
-}
-
-function Empty({ icon, title, text }: { icon: keyof typeof Ionicons.glyphMap; title: string; text: string }) {
-  return (
-    <View style={{ alignItems: "center", gap: 6, paddingVertical: 12 }}>
-      <View
-        style={{
-          width: 48,
-          height: 48,
-          borderRadius: 24,
-          backgroundColor: "#1E1A28",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Ionicons name={icon} size={22} color={C.primary} />
-      </View>
-      <Text style={{ color: C.text, fontWeight: "700" }}>{title}</Text>
-      <Text style={{ color: C.muted, fontSize: 13, textAlign: "center", lineHeight: 19 }}>{text}</Text>
-    </View>
-  );
-}
-
-function MiniStat({ label, value, icon, tint }: { label: string; value: string; icon: keyof typeof Ionicons.glyphMap; tint: string }) {
-  return (
-    <View style={{ flex: 1, minWidth: 0, alignItems: "center", gap: 4, paddingVertical: 4 }}>
-      <Ionicons name={icon} size={18} color={tint} />
-      <Text
-        style={{ color: C.text, fontSize: 20, fontWeight: "900", fontVariant: ["tabular-nums"] }}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-      >
-        {value}
-      </Text>
-      <Text style={{ color: C.faint, fontSize: 12, textAlign: "center" }} numberOfLines={2}>
-        {label}
-      </Text>
-    </View>
-  );
-}
-
-function AttemptRow({ r, onPress }: { r: MyLiveResult; onPress: () => void }) {
-  const p = Math.round(pct(r));
-  const medal = r.rank <= 3 ? MEDALS[r.rank - 1] : null;
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${r.quiz_title}, ${p} percent, rank ${r.rank} of ${r.participant_count}`}
-      style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        padding: 12,
-        borderRadius: 14,
-        backgroundColor: pressed ? "#1E1A28" : "#1A1820",
-      })}
-    >
-      <View
-        style={{
-          width: 54,
-          height: 54,
-          borderRadius: 14,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: `${band(p)}1F`,
-          borderWidth: 1,
-          borderColor: `${band(p)}55`,
-        }}
-      >
-        <Text style={{ color: band(p), fontSize: 16, fontWeight: "900", fontVariant: ["tabular-nums"] }}>{p}%</Text>
-      </View>
-      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-        <Text style={{ color: C.text, fontWeight: "700" }} numberOfLines={2}>
-          {r.quiz_title}
-        </Text>
-        <Text style={{ color: C.faint, fontSize: 12 }} numberOfLines={1}>
-          {r.score}/{r.total_questions} correct{r.ended_at ? ` · ${formatDate(r.ended_at)}` : ""}
-        </Text>
-      </View>
-      <View style={{ alignItems: "center", gap: 2 }}>
-        <Ionicons name={medal ? "medal" : "podium-outline"} size={18} color={medal ?? C.faint} />
-        <Text style={{ color: medal ?? C.muted, fontSize: 12, fontWeight: "800" }}>
-          #{r.rank}
-          <Text style={{ color: C.faint, fontWeight: "600" }}>/{r.participant_count}</Text>
-        </Text>
-      </View>
-    </Pressable>
-  );
-}
-
-function ClassroomRow({ room, onPress }: { room: StudentClassroom; onPress: () => void }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`Open classroom ${room.name}`}
-      style={({ pressed }) => ({
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        padding: 12,
-        borderRadius: 14,
-        backgroundColor: pressed ? "#1E1A28" : "#1A1820",
-      })}
-    >
-      <LinearGradient
-        colors={["#3B2F63", "#241D36"]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={{ width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" }}
-      >
-        <Text style={{ color: "#E4D9FF", fontWeight: "900" }}>{initials(room.name)}</Text>
-      </LinearGradient>
-      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        <Text style={{ color: C.text, fontWeight: "700" }} numberOfLines={1}>
-          {room.name}
-        </Text>
-        <Text style={{ color: C.faint, fontSize: 12 }} numberOfLines={1}>
-          {[room.subject, room.batch].filter(Boolean).join(" · ") || "Classroom"} · {room.teacher_name}
-        </Text>
-      </View>
-      <Ionicons name="chevron-forward" size={18} color={C.faint} />
-    </Pressable>
-  );
 }
 
 // ---------------------------------------------------------------------------
@@ -256,6 +61,7 @@ export default function StudentHomeScreen() {
   const [results, setResults] = useState<MyLiveResult[] | null>(null);
   const [resultsError, setResultsError] = useState("");
   const [activeSessions, setActiveSessions] = useState<ActiveParticipation[]>([]);
+  const [classroomLive, setClassroomLive] = useState<ClassroomLiveSession[]>([]);
 
   const [roomCode, setRoomCode] = useState("");
   const [roomMessage, setRoomMessage] = useState("");
@@ -281,6 +87,10 @@ export default function StudentHomeScreen() {
           .listMyActiveSessions()
           .then(setActiveSessions)
           .catch(() => setActiveSessions([])),
+        sessionService
+          .listMyClassroomLiveSessions()
+          .then(setClassroomLive)
+          .catch(() => setClassroomLive([])),
         sessionService
           .getMyResults()
           .then((list) => {
@@ -460,6 +270,13 @@ export default function StudentHomeScreen() {
           </View>
         </LinearGradient>
       </FadeIn>
+
+      {/* ---------- Live in my classrooms (not joined yet) ---------- */}
+      {classroomLive.map((s) => (
+        <FadeIn key={`cl-${s.session_id}`} triggerKey={s.session_id}>
+          <ClassroomLiveCard session={s} />
+        </FadeIn>
+      ))}
 
       {/* ---------- Resume a joined quiz ---------- */}
       {activeSessions.map((s) => {

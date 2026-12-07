@@ -1,21 +1,24 @@
-// Student "My Classrooms": join by code and list joined classrooms.
-import { Ionicons } from "@expo/vector-icons";
+// Student "My Classrooms": join by code and list joined classrooms with the
+// student's own quiz count and average in each.
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
-import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
+import { useCallback, useMemo, useState } from "react";
+import { ActivityIndicator, View } from "react-native";
 
 import JoinClassroomCard from "@/components/classroom/JoinClassroomCard";
-import StudentClassroomCard from "@/components/classroom/StudentClassroomCard";
 import RefreshButton from "@/components/RefreshButton";
-import { useFocusPolling } from "@/hooks/use-focus-polling";
 import StudentScreen from "@/components/student/StudentScreen";
-import { styles } from "@/features/teacher/generate.styles";
+import { C, ClassroomRow, Empty, LinkText, PageHeader, Section, pct } from "@/components/student/ui";
+import { FadeIn } from "@/components/live/motion";
+import { useFocusPolling } from "@/hooks/use-focus-polling";
 import { classroomService } from "@/services/classroom.service";
+import { sessionService } from "@/services/session.service";
 import type { StudentClassroom } from "@/types/classroom.types";
+import type { MyLiveResult } from "@/types/session.types";
 
 export default function StudentClassroomsScreen() {
   const router = useRouter();
   const [classrooms, setClassrooms] = useState<StudentClassroom[] | null>(null);
+  const [results, setResults] = useState<MyLiveResult[]>([]);
   const [error, setError] = useState("");
 
   const fetchClassrooms = useCallback(
@@ -32,72 +35,106 @@ export default function StudentClassroomsScreen() {
     [],
   );
 
+  const fetchAll = useCallback(
+    () =>
+      Promise.all([
+        fetchClassrooms(),
+        // Optional: per-classroom stats. The list still works without them.
+        sessionService.getMyResults().then(setResults).catch(() => undefined),
+      ]).then(() => undefined),
+    [fetchClassrooms],
+  );
+
   useFocusEffect(
     useCallback(() => {
-      void fetchClassrooms();
-    }, [fetchClassrooms]),
+      void fetchAll();
+    }, [fetchAll]),
   );
 
   // Reflect removal by a teacher while this screen is open.
   useFocusPolling(fetchClassrooms);
 
+  const statsFor = useMemo(() => {
+    const map = new Map<string, MyLiveResult[]>();
+    for (const r of results) {
+      if (!r.classroom_id) continue;
+      map.set(r.classroom_id, [...(map.get(r.classroom_id) ?? []), r]);
+    }
+    return (id: string) => {
+      const list = map.get(id) ?? [];
+      return {
+        taken: list.length,
+        avg: list.length ? Math.round(list.reduce((s, r) => s + pct(r), 0) / list.length) : null,
+      };
+    };
+  }, [results]);
+
+  // Classroom stats need the detailed history; hide them if it is unavailable.
+  const hasClassroomData = results.some((r) => r.classroom_id !== undefined);
+
   let content;
   if (classrooms === null && !error) {
     content = (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color="#B69AFF" />
-        <Text style={styles.subtitle}>Loading classrooms...</Text>
+      <View style={{ paddingVertical: 30, alignItems: "center" }}>
+        <ActivityIndicator size="large" color={C.primary} />
       </View>
     );
   } else if (error && !classrooms) {
     content = (
-      <View style={[styles.card, styles.centered]}>
-        <Ionicons name="alert-circle-outline" size={30} color="#F87171" />
-        <Text style={[styles.errorText, { textAlign: "center" }]}>{error}</Text>
-        <TouchableOpacity style={styles.secondaryButton} onPress={fetchClassrooms}>
-          <Ionicons name="refresh" size={18} color="#B69AFF" />
-          <Text style={styles.secondaryButtonText}>Try Again</Text>
-        </TouchableOpacity>
-      </View>
+      <Empty
+        icon="cloud-offline-outline"
+        title="Couldn't load classrooms"
+        text={error}
+        action={<LinkText label="Try again" onPress={() => void fetchAll()} />}
+      />
     );
   } else if (!classrooms || classrooms.length === 0) {
     content = (
-      <View style={[styles.card, styles.centered]}>
-        <Ionicons name="school-outline" size={30} color="#B69AFF" />
-        <Text style={styles.sectionHeading}>No classrooms yet</Text>
-        <Text style={[styles.subtitle, { textAlign: "center" }]}>
-          Ask your teacher for a classroom code and join above.
-        </Text>
-      </View>
+      <Empty
+        icon="school-outline"
+        title="No classrooms yet"
+        text="Ask your teacher for a classroom code and enter it above to join."
+      />
     );
   } else {
-    content = classrooms.map((classroom) => (
-      <StudentClassroomCard
-        key={classroom.id}
-        classroom={classroom}
-        onPress={() => router.push(`/(app)/classes/${classroom.id}` as never)}
-      />
-    ));
+    content = (
+      <View style={{ gap: 8 }}>
+        {classrooms.map((classroom) => (
+          <ClassroomRow
+            key={classroom.id}
+            room={classroom}
+            stats={hasClassroomData ? statsFor(classroom.id) : undefined}
+            onPress={() => router.push(`/(app)/classes/${classroom.id}` as never)}
+          />
+        ))}
+      </View>
+    );
   }
+
+  const count = classrooms?.length ?? 0;
 
   return (
     <StudentScreen>
-      <View style={styles.headingContainer}>
-        <Text style={styles.heading}>My Classrooms</Text>
-        <Text style={styles.subtitle}>
-          {classrooms && classrooms.length > 0
-            ? `${classrooms.length} joined ${classrooms.length === 1 ? "classroom" : "classrooms"}`
-            : "Classrooms you join will appear here."}
-        </Text>
-      </View>
+      <PageHeader
+        icon="school"
+        title="My Classrooms"
+        subtitle={
+          count > 0
+            ? `${count} joined ${count === 1 ? "classroom" : "classrooms"}`
+            : "Join your teacher's classrooms to receive their live quizzes."
+        }
+        right={<RefreshButton onRefresh={fetchAll} />}
+      />
 
-      <JoinClassroomCard onJoined={fetchClassrooms} />
+      <FadeIn triggerKey="join">
+        <JoinClassroomCard onJoined={fetchAll} />
+      </FadeIn>
 
-      <View style={[styles.rowBetween, { justifyContent: "flex-end" }]}>
-        <RefreshButton onRefresh={fetchClassrooms} />
-      </View>
-
-      <View style={{ gap: 12 }}>{content}</View>
+      <FadeIn triggerKey="list" delay={80}>
+        <Section title={count > 0 ? `Joined · ${count}` : "Joined"} icon="people-outline">
+          {content}
+        </Section>
+      </FadeIn>
     </StudentScreen>
   );
 }

@@ -41,3 +41,22 @@ export async function shareRoomCode(
 }
 
 export const shareCodeLabel = Platform.OS === "web" ? "Copy Code" : "Share Code";
+
+// Share any short text: native share sheet on Android/iOS; on web the browser
+// share sheet when available, otherwise copy to the clipboard.
+export async function shareText(message: string): Promise<"copied" | "shared" | "failed"> {
+  try {
+    if (Platform.OS === "web") {
+      if (typeof navigator.share === "function") {
+        await navigator.share({ text: message });
+        return "shared";
+      }
+      await navigator.clipboard.writeText(message);
+      return "copied";
+    }
+    await Share.share({ message });
+    return "shared";
+  } catch {
+    return "failed";
+  }
+}
