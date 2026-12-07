@@ -203,22 +203,39 @@ function QuestionsPanel({
       <Pressable
         onPress={() => onPractice(missed)}
         accessibilityRole="button"
+        accessibilityHint="Opens the AI generator prefilled with these questions. Nothing is generated until you press Generate."
         style={({ pressed }) => ({
           flexDirection: "row",
           alignItems: "center",
-          justifyContent: "center",
-          gap: 8,
-          minHeight: 44,
-          borderRadius: 12,
-          backgroundColor: C.primary,
-          opacity: pressed ? 0.85 : 1,
+          gap: 12,
+          paddingHorizontal: 16,
+          paddingVertical: 14,
+          borderRadius: 14,
+          borderWidth: 1,
+          borderColor: "#B69AFF66",
+          backgroundColor: pressed ? "#2A203B" : "#211A2E",
         })}
       >
-        <Ionicons name="sparkles-outline" size={17} color="#17121F" />
-        <Text style={{ color: "#17121F", fontWeight: "800" }}>
-          Generate AI practice quiz from {Math.min(missed.length, 10)} missed{" "}
-          {Math.min(missed.length, 10) === 1 ? "question" : "questions"}
-        </Text>
+        <View
+          style={{
+            width: 38,
+            height: 38,
+            borderRadius: 12,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: C.primary,
+          }}
+        >
+          <Ionicons name="sparkles" size={18} color="#17121F" />
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Text style={{ color: C.text, fontWeight: "800", fontSize: 15 }}>Create AI practice quiz</Text>
+          <Text style={{ color: C.muted, fontSize: 12 }}>
+            Targets {Math.min(missed.length, 10)} missed{" "}
+            {Math.min(missed.length, 10) === 1 ? "question" : "questions"} · you review before generating
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={C.primary} />
       </Pressable>
     ) : null;
   return (
@@ -455,7 +472,7 @@ export default function ResultsScreen() {
               Monitor assessment results and student performance.
             </Text>
           </View>
-          <RefreshButton onRefresh={fetchAll} />
+          <RefreshButton onRefresh={fetchAll} iconOnly={!wide} />
         </View>
 
         <SegmentedTabs<AnalyticsView>
@@ -860,20 +877,32 @@ function SessionView({
           gap: 8,
         }}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <Text style={{ flex: 1, color: C.text, fontSize: 20, fontWeight: "900" }} numberOfLines={2}>
+        {/* Phones: title gets its own full-width line; actions sit below it. */}
+        <View
+          style={{
+            flexDirection: wide ? "row" : "column",
+            alignItems: wide ? "center" : "stretch",
+            gap: wide ? 12 : 10,
+          }}
+        >
+          <Text
+            style={{ flex: wide ? 1 : undefined, color: C.text, fontSize: 20, fontWeight: "900" }}
+            numberOfLines={2}
+          >
             {session.quizTitle}
           </Text>
-          <ExportButton
-            disabled={attempts.length === 0}
-            onPress={() =>
-              onExport(
-                `${session.quizTitle}-${(session.endedAt ?? "").slice(0, 10)}-results`,
-                A.sessionCsv(ds, session),
-              )
-            }
-          />
-          <LinkButton label="Full results →" onPress={onOpenFull} />
+          <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+            <ExportButton
+              disabled={attempts.length === 0}
+              onPress={() =>
+                onExport(
+                  `${session.quizTitle}-${(session.endedAt ?? "").slice(0, 10)}-results`,
+                  A.sessionCsv(ds, session),
+                )
+              }
+            />
+            <LinkButton label="Full results →" onPress={onOpenFull} />
+          </View>
         </View>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           <Chip icon={session.classroomId ? "people-outline" : "globe-outline"} text={placeLabel(session)} />

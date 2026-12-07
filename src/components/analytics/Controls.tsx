@@ -12,8 +12,8 @@ export function SegmentedTabs<T extends string>({
   options: { value: T; label: string; icon: keyof typeof Ionicons.glyphMap }[];
   onChange: (value: T) => void;
 }) {
-  // Phones: tabs fill the row and share it equally so they never run past
-  // the screen edge; very narrow screens drop the icons to keep labels whole.
+  // Phones: tabs fill the row, each sized to its own label so the highlight
+  // always keeps padding on both sides; narrow screens drop the icons.
   const { width } = useWindowDimensions();
   const compact = width < 600;
   const showIcons = width >= 480;
@@ -56,8 +56,7 @@ export function SegmentedTabs<T extends string>({
               borderColor: active ? "#B69AFF66" : "transparent",
               flexGrow: compact ? 1 : 0,
               flexShrink: 1,
-              flexBasis: compact ? 0 : "auto",
-              minWidth: 0,
+              flexBasis: "auto",
             }}
           >
             {showIcons ? (
@@ -65,10 +64,7 @@ export function SegmentedTabs<T extends string>({
             ) : null}
             <Text
               numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.8}
               style={{
-                flexShrink: 1,
                 color: active ? "#FFFFFF" : "#AAAAAA",
                 fontWeight: active ? "800" : "600",
                 fontSize: 13,
