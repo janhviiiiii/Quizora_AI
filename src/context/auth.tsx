@@ -33,6 +33,8 @@ type AuthContextType = {
     role: Role,
   ) => Promise<void>;
   logout: () => Promise<void>;
+  updateFullName: (fullname: string) => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -136,8 +138,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(getUser(result.session, profile));
   };
 
+  const updateFullName = async (fullname: string) => {
+    const saved = await authService.updateFullName(fullname);
+    setUser((prev) => (prev ? { ...prev, fullname: saved } : prev));
+  };
+
+  const changePassword = async (currentPassword: string, newPassword: string) => {
+    if (!user?.email) throw new Error("You are not signed in.");
+    await authService.changePassword(user.email, currentPassword, newPassword);
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, signup, logout: authService.logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        login,
+        signup,
+        logout: authService.logout,
+        updateFullName,
+        changePassword,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

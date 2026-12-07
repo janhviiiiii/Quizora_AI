@@ -23,8 +23,8 @@ export default function MyResultCard({
       accessibilityRole="button"
       style={({ pressed }) => [styles.quizCard, pressed && { opacity: 0.8 }]}
     >
-      <View style={styles.rowBetween}>
-        <Text style={[styles.quizTitle, { flexShrink: 1 }]} numberOfLines={2}>
+      <View style={styles.listRow}>
+        <Text style={[styles.quizTitle, styles.listRowMain]} numberOfLines={2}>
           {result.quiz_title}
         </Text>
         <Ionicons name="chevron-forward" size={18} color="#AAAAAA" />

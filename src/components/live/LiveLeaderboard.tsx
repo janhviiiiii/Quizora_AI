@@ -1,10 +1,11 @@
-// Live leaderboard: finalized participants are ranked by score (equal
-// scores share a rank); others show answered-question progress only.
+// Live leaderboard: finalized participants are ranked by score, then by time
+// taken; others show answered-question progress only.
 import { Ionicons } from "@expo/vector-icons";
 import { Text, View } from "react-native";
 
 import { ProgressBar, PulseDot } from "@/components/live/motion";
 import { styles } from "@/features/teacher/generate.styles";
+import { formatTimeTaken } from "@/services/session.service";
 import type { LiveLeaderboardEntry } from "@/types/session.types";
 
 const MEDALS = ["#F5C451", "#C9CED6", "#D08B5B"];
@@ -89,6 +90,9 @@ export default function LiveLeaderboard({
                   {entry.submitted ? (
                     <Text style={{ color: "#4ADE80", fontSize: 11, fontWeight: "600" }}>
                       Submitted
+                      {formatTimeTaken(entry.time_taken_seconds)
+                        ? ` · ${formatTimeTaken(entry.time_taken_seconds)}`
+                        : ""}
                     </Text>
                   ) : (
                     <ProgressBar
@@ -118,7 +122,7 @@ export default function LiveLeaderboard({
 
       {live ? (
         <Text style={styles.hintText}>
-          Points appear when a student submits. Others show answered progress.
+          Points appear when a student submits. Equal scores are ranked by time taken.
         </Text>
       ) : null}
     </View>

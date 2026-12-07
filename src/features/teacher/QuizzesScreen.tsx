@@ -110,8 +110,8 @@ export default function QuizzesScreen() {
         accessibilityLabel={`Open quiz ${quiz.title}`}
         style={({ pressed }) => [styles.quizCard, pressed && { opacity: 0.8 }]}
       >
-        <View style={styles.rowBetween}>
-          <Text style={styles.quizTitle} numberOfLines={2}>
+        <View style={styles.listRow}>
+          <Text style={[styles.quizTitle, styles.listRowMain]} numberOfLines={2}>
             {quiz.title}
           </Text>
           <View style={styles.badge}>

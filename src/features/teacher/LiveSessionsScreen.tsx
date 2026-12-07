@@ -170,8 +170,8 @@ export default function LiveSessionsScreen() {
       accessibilityRole="button"
       style={({ pressed }) => [styles.quizCard, pressed && { opacity: 0.8 }]}
     >
-      <View style={styles.rowBetween}>
-        <Text style={styles.quizTitle} numberOfLines={2}>
+      <View style={styles.listRow}>
+        <Text style={[styles.quizTitle, styles.listRowMain]} numberOfLines={2}>
           {session.quiz_title}
         </Text>
         <SessionStatusBadge status={session.status} />

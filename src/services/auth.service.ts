@@ -99,5 +99,51 @@ export const authService = {
     if (error) throw error;
   },
 
+  // Changes only the signed-in user's display name (server-validated RPC).
+  async updateFullName(fullname: string): Promise<string> {
+    const name = fullname.trim().replace(/\s+/g, " ");
+    if (name.length < 2 || name.length > 80) {
+      throw new Error("Name must be between 2 and 80 characters.");
+    }
+    const { data, error } = await supabase.rpc("update_my_full_name", { p_full_name: name });
+    if (error) {
+      if (error.code === "PGRST202") {
+        throw new Error("Name editing is not set up yet. Please run the Supabase migrations.");
+      }
+      throw new Error(error.message || "Unable to update your name.");
+    }
+    return data as string;
+  },
+
+  // Verifies the current password on a separate, temporary client (so the
+  // app session is untouched), then sets the new password.
+  async changePassword(email: string, currentPassword: string, newPassword: string) {
+    // Same rules as sign-up.
+    const missing = [
+      { met: [...newPassword].length >= 8, label: "at least 8 characters" },
+      { met: /\p{Lu}/u.test(newPassword), label: "an uppercase letter" },
+      { met: /\p{Ll}/u.test(newPassword), label: "a lowercase letter" },
+      { met: /[\p{P}\p{S}]/u.test(newPassword), label: "a special character (such as ! or @)" },
+    ].filter(({ met }) => !met);
+    if (missing.length) {
+      throw new Error(`Password needs ${missing.map(({ label }) => label).join(", ")}.`);
+    }
+    if (newPassword === currentPassword) {
+      throw new Error("New password must be different from the current one.");
+    }
+
+    const client = createLoginClient();
+    try {
+      const { error } = await client.auth.signInWithPassword({ email, password: currentPassword });
+      if (error) throw new Error("Current password is incorrect.");
+      await client.auth.signOut({ scope: "local" });
+    } finally {
+      await client.auth.dispose();
+    }
+
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) throw new Error(error.message || "Unable to change your password.");
+  },
+
   getProfile,
 };

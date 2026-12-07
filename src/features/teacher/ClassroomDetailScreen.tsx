@@ -6,6 +6,7 @@ import {
   ActivityIndicator,
   ScrollView,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -42,6 +43,7 @@ export default function ClassroomDetailScreen() {
   const [message, setMessage] = useState("");
   const [editing, setEditing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
 
   const fetchData = useCallback(
     () =>
@@ -194,6 +196,10 @@ export default function ClassroomDetailScreen() {
     );
   } else {
     const isEmpty = students.length === 0;
+    const q = query.trim().toLowerCase();
+    const visibleStudents = q
+      ? students.filter((s) => s.full_name.toLowerCase().includes(q))
+      : students;
 
     body = (
       <>
@@ -293,6 +299,38 @@ export default function ClassroomDetailScreen() {
           )}
         </View>
 
+        {!isEmpty && students.length > 1 ? (
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 8,
+              minHeight: 44,
+              paddingHorizontal: 12,
+              borderRadius: 12,
+              borderWidth: 1,
+              borderColor: "#292929",
+              backgroundColor: "#171717",
+            }}
+          >
+            <Ionicons name="search" size={16} color="#AAAAAA" />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search students by name"
+              placeholderTextColor="#777777"
+              autoCorrect={false}
+              style={{ flex: 1, color: "#FFFFFF", fontSize: 15, paddingVertical: 10 }}
+              accessibilityLabel="Search students by name"
+            />
+            {query ? (
+              <TouchableOpacity onPress={() => setQuery("")} accessibilityLabel="Clear search" hitSlop={8}>
+                <Ionicons name="close-circle" size={18} color="#777777" />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        ) : null}
+
         {isEmpty ? (
           <View style={[styles.card, styles.centered]}>
             <Ionicons name="person-add-outline" size={28} color="#B69AFF" />
@@ -300,11 +338,18 @@ export default function ClassroomDetailScreen() {
               No students yet. Share the classroom code so students can join.
             </Text>
           </View>
+        ) : visibleStudents.length === 0 ? (
+          <View style={[styles.card, styles.centered]}>
+            <Ionicons name="search-outline" size={24} color="#B69AFF" />
+            <Text style={[styles.subtitle, { textAlign: "center" }]}>
+              No students match &quot;{query.trim()}&quot;.
+            </Text>
+          </View>
         ) : (
           <View style={{ gap: 10 }}>
-            {students.map((student) => (
-              <View key={student.student_id} style={[styles.quizCard, styles.rowBetween]}>
-                <View style={{ flexShrink: 1, gap: 4 }}>
+            {visibleStudents.map((student) => (
+              <View key={student.student_id} style={[styles.quizCard, styles.listRow]}>
+                <View style={[styles.listRowMain, { gap: 4 }]}>
                   <Text style={styles.quizTitle}>{student.full_name}</Text>
                   <Text style={styles.metaText}>
                     Joined {formatDate(student.joined_at)}

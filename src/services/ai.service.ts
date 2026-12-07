@@ -1,20 +1,25 @@
 // Connect frontend to Edge Function
-
-/*
-What does this service do?
-- Sends dynamic teacher inputs to your Supabase Edge Function.
-- Uses the authenticated user's session.
-- Receives generated questions from Gemini.
-- Handles API errors.
-- Keeps API-related logic separate from the UI.
-You do not need to add your Gemini API key anywhere in the frontend.
-*/
+//
+// - Sends teacher inputs to the generate-quiz Edge Function with the user's session.
+// - The Gemini API key lives only on the server; all AI limits are enforced there.
+// - Reads the user's remaining daily AI generations.
 import { supabase } from "@/lib/supabase";
 
 import type {
-    GenerateQuizRequest,
-    GenerateQuizResponse,
+  AiQuota,
+  GenerateQuizRequest,
+  GenerateQuizResponse,
 } from "@/types/quiz.types";
+
+// Error carrying the latest quota the server reported, if any.
+export class AiGenerationError extends Error {
+  quota?: AiQuota;
+  constructor(message: string, quota?: AiQuota) {
+    super(message);
+    this.name = "AiGenerationError";
+    this.quota = quota;
+  }
+}
 
 export async function generateQuiz(
   request: GenerateQuizRequest
@@ -27,16 +32,19 @@ export async function generateQuiz(
         subtopics: request.subtopics?.trim() ?? "",
         difficulty: request.difficulty,
         count: request.count,
+        fresh: request.fresh === true,
+        ...(request.focus?.length ? { focus: request.focus } : {}),
       },
     }
   );
 
   if (error) {
     if (error.name === "FunctionsFetchError") {
-      throw new Error("Network error. Check your connection and try again.");
+      throw new AiGenerationError("Network error. Check your connection and try again.");
     }
 
     let message = error.message;
+    let quota: AiQuota | undefined;
 
     try {
       const response = await error.context?.json();
@@ -44,16 +52,26 @@ export async function generateQuiz(
       if (response?.error) {
         message = response.error;
       }
+      if (response?.quota) {
+        quota = response.quota as AiQuota;
+      }
     } catch {
       // Use the original error message.
     }
 
-    throw new Error(message);
+    throw new AiGenerationError(message, quota);
   }
 
   if (!data?.success || !Array.isArray(data.questions)) {
-    throw new Error("Invalid response from AI.");
+    throw new AiGenerationError("Invalid response from AI.");
   }
 
   return data as GenerateQuizResponse;
+}
+
+// Remaining AI generations today; null when quota tracking is not set up yet.
+export async function getMyAiQuota(): Promise<AiQuota | null> {
+  const { data, error } = await supabase.rpc("get_my_ai_quota");
+  if (error || !data) return null;
+  return data as AiQuota;
 }

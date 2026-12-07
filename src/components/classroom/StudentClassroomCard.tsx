@@ -19,8 +19,8 @@ export default function StudentClassroomCard({
       accessibilityLabel={`Open classroom ${classroom.name}`}
       style={({ pressed }) => [styles.quizCard, pressed && { opacity: 0.8 }]}
     >
-      <View style={styles.rowBetween}>
-        <Text style={styles.quizTitle} numberOfLines={2}>
+      <View style={styles.listRow}>
+        <Text style={[styles.quizTitle, styles.listRowMain]} numberOfLines={2}>
           {classroom.name}
         </Text>
         <Ionicons name="chevron-forward" size={18} color="#AAAAAA" />

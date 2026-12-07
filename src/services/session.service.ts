@@ -61,6 +61,16 @@ export function validateDuration(seconds: number): string | null {
   return null;
 }
 
+// Compact time taken for leaderboards: 72 -> "1m 12s", 45 -> "45s".
+export function formatTimeTaken(seconds: number | null | undefined): string | null {
+  if (seconds === null || seconds === undefined) return null;
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
+  if (h > 0) return `${h}h ${m}m`;
+  return m > 0 ? `${m}m ${s}s` : `${s}s`;
+}
+
 // 90 -> "1 min 30 s", 3600 -> "60 min"
 export function formatDuration(seconds: number) {
   const m = Math.floor(seconds / 60);
@@ -119,15 +129,32 @@ export const sessionService = {
     return data as string;
   },
 
+  // Exact counts of the teacher's sessions by state (RLS: own sessions only).
+  async countSessions(): Promise<{ live: number; completed: number }> {
+    const count = async (statuses: SessionSummary["status"][]) => {
+      const { count: n, error } = await supabase
+        .from("quiz_sessions")
+        .select("id", { count: "exact", head: true })
+        .in("status", statuses);
+      if (error) throw toError(error, "Unable to load live sessions.");
+      return n ?? 0;
+    };
+    const [live, completed] = await Promise.all([count(["waiting", "active"]), count(["completed"])]);
+    return { live, completed };
+  },
+
   // Teacher's sessions (RLS: own sessions only), newest first.
-  async listSessions(limit = 50): Promise<SessionSummary[]> {
-    const { data, error } = await supabase
+  async listSessions(
+    limit = 50,
+    statuses?: SessionSummary["status"][],
+  ): Promise<SessionSummary[]> {
+    let query = supabase
       .from("quiz_sessions")
       .select(
         "id, quiz_title, mode, room_code, status, total_questions, created_at, ended_at, classrooms(name), session_participants(score)",
-      )
-      .order("created_at", { ascending: false })
-      .limit(limit);
+      );
+    if (statuses?.length) query = query.in("status", statuses);
+    const { data, error } = await query.order("created_at", { ascending: false }).limit(limit);
 
     if (error) throw toError(error, "Unable to load live sessions.");
     return ((data ?? []) as unknown as SessionRow[]).map(toSummary);

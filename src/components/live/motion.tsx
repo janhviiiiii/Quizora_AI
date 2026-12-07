@@ -38,10 +38,12 @@ export function FadeIn({
   triggerKey,
   children,
   style,
+  delay = 0,
 }: {
   triggerKey: string | number;
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
+  delay?: number; // ms; used for gentle staggered entrances
 }) {
   const [progress] = useState(() => new Animated.Value(0));
 
@@ -49,10 +51,11 @@ export function FadeIn({
     progress.setValue(0);
     Animated.timing(progress, {
       toValue: 1,
-      duration: 240,
+      duration: 260,
+      delay,
       useNativeDriver: NATIVE,
     }).start();
-  }, [triggerKey, progress]);
+  }, [triggerKey, progress, delay]);
 
   return (
     <Animated.View

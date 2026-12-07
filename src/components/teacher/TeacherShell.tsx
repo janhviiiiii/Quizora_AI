@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { usePathname, useRouter } from "expo-router";
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Modal,
   Pressable,
@@ -73,7 +73,7 @@ function getInitials(name?: string) {
 
 export default function TeacherShell({ children }: { children: ReactNode }) {
   const c = usePalette();
-  const s = createTeacherStyles(c);
+  const s = useMemo(() => createTeacherStyles(c), [c]);
   const router = useRouter();
   const pathname = usePathname();
   const { user, logout } = useAuth();

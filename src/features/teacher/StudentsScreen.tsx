@@ -1,6 +1,6 @@
 // Teacher "Students": classrooms, class codes and enrolled student counts.
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
@@ -48,10 +48,16 @@ export default function StudentsScreen() {
     [],
   );
 
+  // "?create=1" (dashboard quick action) opens the create form once.
+  const { create } = useLocalSearchParams<{ create?: string }>();
   useFocusEffect(
     useCallback(() => {
       void fetchData();
-    }, [fetchData]),
+      if (create === "1") {
+        setShowForm(true);
+        router.setParams({ create: undefined });
+      }
+    }, [fetchData, create, router]),
   );
 
   // Pick up students joining or leaving while this screen is open.

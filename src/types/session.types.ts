@@ -47,6 +47,9 @@ export interface LiveLeaderboardEntry {
   score: number | null;
   answered_count: number;
   submitted: boolean;
+  // Seconds from start to submission (capped at the deadline); ties on score
+  // are ranked by this. Null until submitted.
+  time_taken_seconds?: number | null;
   is_me: boolean;
 }
 
@@ -92,6 +95,7 @@ export interface LeaderboardEntry {
   rank: number;
   display_name: string;
   score: number;
+  time_taken_seconds?: number | null;
   is_me: boolean;
   // Teacher only
   correct_count?: number;
@@ -116,6 +120,7 @@ export interface SessionResults {
     correct_count: number;
     incorrect_count: number;
     unanswered_count: number;
+    time_taken_seconds?: number | null;
   } | null;
   review?: ReviewItem[] | null;
 }

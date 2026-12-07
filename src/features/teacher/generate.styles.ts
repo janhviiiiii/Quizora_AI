@@ -216,6 +216,21 @@ export const styles = StyleSheet.create({
     gap: 12,
   },
 
+  // List-card row: title (give it listRowMain) shrinks/wraps while the
+  // trailing badge, score or chevron stays on the same line. Unlike
+  // rowBetween (for page headers) it never wraps its children.
+  listRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 12,
+  },
+
+  listRowMain: {
+    flex: 1,
+    minWidth: 0,
+  },
+
   buttonRow: {
     flexDirection: "row",
     flexWrap: "wrap",

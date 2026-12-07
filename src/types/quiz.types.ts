@@ -13,6 +13,21 @@ export interface GenerateQuizRequest {
   subtopics?: string;
   difficulty: Difficulty;
   count: number;
+  // Practice mode: missed questions (with correct answers) to re-test.
+  focus?: string[];
+  // true = new questions ("Generate again"); false = reuse an identical
+  // request from earlier today without spending an AI generation.
+  fresh?: boolean;
+}
+
+// Daily AI generation allowance (resets at midnight Pacific, Gemini's reset).
+export interface AiQuota {
+  used: number;
+  limit: number;
+  remaining: number;
+  resets_at: string;
+  cooldown_seconds?: number;
+  paused?: boolean;
 }
 
 export interface GenerateQuizResponse {
@@ -20,6 +35,8 @@ export interface GenerateQuizResponse {
   topic: string;
   difficulty: Difficulty;
   questions: MCQQuestion[];
+  reused?: boolean;
+  quota?: AiQuota;
 }
 
 export interface Quiz {
