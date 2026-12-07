@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { BrandMark } from "@/components/Brand";
 import BrandSplash from "@/components/BrandSplash";
 import GradientText from "@/components/GradientText";
 import { useAuth } from "@/context/auth";
@@ -175,9 +176,7 @@ export default function LandingPage() {
             accessibilityRole="button"
             accessibilityLabel="Quizora AI home"
           >
-            <View style={styles.logoIcon}>
-              <Ionicons name="school-outline" size={25} color="#171717" />
-            </View>
+            <BrandMark size={42} />
 
             <Text style={styles.logoText}>Quizora AI</Text>
           </Pressable>
@@ -487,9 +486,7 @@ export default function LandingPage() {
         {/* FOOTER */}
         <View style={styles.footer}>
           <View style={styles.logo}>
-            <View style={styles.logoIcon}>
-              <Ionicons name="school-outline" size={22} color="#171717" />
-            </View>
+            <BrandMark size={38} />
 
             <Text style={styles.logoText}>Quizora AI</Text>
           </View>

@@ -8,6 +8,7 @@ import {
 } from "expo-router/ui";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { BrandMark } from "@/components/Brand";
 import { MaxContentWidth, Spacing } from "@/constants/theme";
 
 import { ThemedText } from "./themed-text";
@@ -66,9 +67,10 @@ export function CustomTabList(props: TabListProps) {
   return (
     <View {...props} style={styles.tabListContainer}>
       <ThemedView type="backgroundElement" style={styles.innerContainer}>
-        <ThemedText type="smallBold" style={styles.brandText}>
-          Quizora AI
-        </ThemedText>
+        <View style={styles.brand}>
+          <BrandMark size={24} />
+          <ThemedText type="smallBold">Quizora AI</ThemedText>
+        </View>
         {props.children}
       </ThemedView>
     </View>
@@ -94,7 +96,10 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     maxWidth: MaxContentWidth,
   },
-  brandText: {
+  brand: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
     marginRight: "auto",
   },
   pressed: {

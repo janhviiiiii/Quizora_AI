@@ -39,14 +39,6 @@ export function createTeacherStyles(c: Palette) {
       alignItems: "center",
       gap: 10,
     },
-    logoIcon: {
-      width: 38,
-      height: 38,
-      borderRadius: 11,
-      backgroundColor: c.button,
-      alignItems: "center",
-      justifyContent: "center",
-    },
     logoText: {
       color: c.text,
       fontSize: 19,

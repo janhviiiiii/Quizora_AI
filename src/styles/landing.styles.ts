@@ -22,15 +22,6 @@ export const styles = StyleSheet.create({
     gap: 10,
   },
 
-  logoIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    backgroundColor: "#E5E5E5",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
   logoText: {
     color: "#FFFFFF",
     fontSize: 23,

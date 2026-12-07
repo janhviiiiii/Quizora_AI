@@ -15,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/context/auth";
 import { formatTimeAgo, useNotifications } from "@/hooks/use-notifications";
 import type { AppNotification } from "@/types/notification.types";
+import { BrandMark } from "@/components/Brand";
 import { createTeacherStyles } from "@/features/teacher/teacher.styles";
 import { usePalette } from "@/lib/colors";
 
@@ -199,9 +200,7 @@ export default function TeacherShell({ children }: { children: ReactNode }) {
             style={s.brandRow}
             accessibilityRole="button"
           >
-            <View style={s.logoIcon}>
-              <Ionicons name="school-outline" size={22} color="#171717" />
-            </View>
+            <BrandMark size={38} />
             <Text style={s.logoText}>Quizora AI</Text>
           </Pressable>
         </View>
@@ -349,13 +348,7 @@ export default function TeacherShell({ children }: { children: ReactNode }) {
               <ScrollView showsVerticalScrollIndicator={false}>
                 <View style={s.drawerHeader}>
                   <View style={s.brandRow}>
-                    <View style={s.logoIcon}>
-                      <Ionicons
-                        name="school-outline"
-                        size={20}
-                        color="#171717"
-                      />
-                    </View>
+                    <BrandMark size={36} />
                     <Text style={s.logoText}>Quizora AI</Text>
                   </View>
 

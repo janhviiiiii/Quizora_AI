@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import GradientText from "@/components/GradientText";
+import { BrandWordmark } from "@/components/Brand";
 import { usePalette } from "@/lib/colors";
 
 type AuthScreenProps = {
@@ -86,16 +86,7 @@ export default function AuthScreen({
                   maxWidth: 460,
                 }}
               >
-                <GradientText
-                  fontSize={25}
-                  lineHeight={34}
-                  style={{
-                    fontWeight: "900",
-                    letterSpacing: 2,
-                  }}
-                >
-                  QUIZORA AI
-                </GradientText>
+                <BrandWordmark height={40} />
 
                 <Text
                   style={{
@@ -180,16 +171,7 @@ export default function AuthScreen({
               {/* Heading */}
               <View style={{ gap: 8 }}>
                 {!isDesktop && (
-                  <GradientText
-                    fontSize={20}
-                    lineHeight={28}
-                    style={{
-                      fontWeight: "900",
-                      letterSpacing: 1.5,
-                    }}
-                  >
-                    QUIZORA AI
-                  </GradientText>
+                  <BrandWordmark height={30} />
                 )}
 
                 <Text

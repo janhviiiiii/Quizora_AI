@@ -25,9 +25,10 @@ const styles = StyleSheet.create({
     backgroundColor: SPLASH_BG,
     padding: 24,
   },
-  // Same size as the native splash image (app.json imageWidth).
-  mark: { width: 120, height: 120 },
-  title: { marginTop: 18, color: "#FFFFFF", fontSize: 26, fontWeight: "900", letterSpacing: 0.3 },
+  // Same size as the native splash image (app.json imageWidth). The image has
+  // transparent padding around the mark, so the title is pulled up into it.
+  mark: { width: 180, height: 180 },
+  title: { marginTop: -28, color: "#FFFFFF", fontSize: 26, fontWeight: "900", letterSpacing: 0.3 },
   tagline: { marginTop: 4, color: "#9A93A8", fontSize: 14, fontWeight: "600" },
   spinner: { marginTop: 28 },
   message: { marginTop: 10, color: "#777777", fontSize: 12 },
