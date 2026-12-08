@@ -3,22 +3,12 @@ import { useColorScheme } from "react-native";
 
 import { Colors } from "@/constants/theme";
 
+// Student tabs. Names must match the route files in src/app/(app).
 const TABS = [
-  {
-    name: "dashboard",
-    label: "Dashboard",
-    sf: "square.grid.2x2.fill",
-    md: "dashboard",
-  },
-  { name: "quizzes", label: "Quizzes", sf: "book.fill", md: "menu_book" },
-  {
-    name: "questions",
-    label: "Questions",
-    sf: "questionmark.circle.fill",
-    md: "help",
-  },
-  { name: "students", label: "Students", sf: "person.2.fill", md: "groups" },
-  { name: "settings", label: "Settings", sf: "gearshape.fill", md: "settings" },
+  { name: "index", label: "Home", sf: "house.fill", md: "home" },
+  { name: "classes", label: "My Classrooms", sf: "person.3.fill", md: "groups" },
+  { name: "attempts", label: "Results", sf: "chart.bar.fill", md: "bar_chart" },
+  { name: "profile", label: "Profile", sf: "person.crop.circle.fill", md: "person" },
 ] as const;
 
 export default function AppTabs() {

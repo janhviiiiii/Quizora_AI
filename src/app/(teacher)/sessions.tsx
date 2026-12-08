@@ -1,5 +1,5 @@
-import PlaceholderScreen from "@/components/placeholder-screen";
+import LiveSessionsScreen from "@/features/teacher/LiveSessionsScreen";
 
 export default function TeacherSessions() {
-  return <PlaceholderScreen title="Live Sessions" />;
+  return <LiveSessionsScreen />;
 }

@@ -1,5 +1,5 @@
-import PlaceholderScreen from "@/components/placeholder-screen";
+import StudentsScreen from "@/features/teacher/StudentsScreen";
 
 export default function TeacherStudents() {
-  return <PlaceholderScreen title="Students" />;
+  return <StudentsScreen />;
 }

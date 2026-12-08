@@ -8,17 +8,18 @@ import {
 } from "expo-router/ui";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import { BrandMark } from "@/components/Brand";
 import { MaxContentWidth, Spacing } from "@/constants/theme";
 
 import { ThemedText } from "./themed-text";
 import { ThemedView } from "./themed-view";
 
+// Student tabs. Hrefs must match the route files in src/app/(app).
 const TABS = [
-  { name: "dashboard", href: "/(app)", label: "Dashboard" },
-  { name: "quizzes", href: "/(app)/quizzes", label: "Quizzes" },
-  { name: "questions", href: "/(app)/questions", label: "Questions" },
-  { name: "students", href: "/(app)/students", label: "Students" },
-  { name: "settings", href: "/(app)/settings", label: "Settings" },
+  { name: "index", href: "/(app)", label: "Home" },
+  { name: "classes", href: "/(app)/classes", label: "My Classrooms" },
+  { name: "attempts", href: "/(app)/attempts", label: "Results" },
+  { name: "profile", href: "/(app)/profile", label: "Profile" },
 ] as const;
 
 export default function AppTabs() {
@@ -28,7 +29,7 @@ export default function AppTabs() {
       <TabList asChild>
         <CustomTabList>
           {TABS.map((t) => (
-            <TabTrigger key={t.name} name={t.name} href={t.href} asChild>
+            <TabTrigger key={t.name} name={t.name} href={t.href as never} asChild>
               <TabButton>{t.label}</TabButton>
             </TabTrigger>
           ))}
@@ -66,9 +67,10 @@ export function CustomTabList(props: TabListProps) {
   return (
     <View {...props} style={styles.tabListContainer}>
       <ThemedView type="backgroundElement" style={styles.innerContainer}>
-        <ThemedText type="smallBold" style={styles.brandText}>
-          Quizora AI
-        </ThemedText>
+        <View style={styles.brand}>
+          <BrandMark size={24} />
+          <ThemedText type="smallBold">Quizora AI</ThemedText>
+        </View>
         {props.children}
       </ThemedView>
     </View>
@@ -94,7 +96,10 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     maxWidth: MaxContentWidth,
   },
-  brandText: {
+  brand: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
     marginRight: "auto",
   },
   pressed: {
