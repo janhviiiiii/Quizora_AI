@@ -1,0 +1,9 @@
+[build]
+  command = "npx expo export -p web"
+  publish = "dist"
+
+# Single-page app: every route is served by index.html.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

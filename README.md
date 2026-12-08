@@ -139,6 +139,18 @@ npx eas-cli build --platform android --profile preview
 
 When the build finishes, EAS gives you a link to download the APK.
 
+## Hosting the web version
+
+The web app is a single-page app (`app.json` → `web.output: "single"`), so any static host works:
+
+```bash
+npx expo export -p web   # builds into dist/
+```
+
+- **Netlify** or **Vercel**: import the GitHub repository. `netlify.toml` and `vercel.json` already set the build command, the `dist` folder and the rewrite that sends every route to `index.html`.
+- Add `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` as environment variables in the host's settings.
+- Add the site URL to **Supabase → Authentication → URL Configuration**.
+
 ## Security
 
 - Every table uses Row Level Security, and roles are checked on the server.
