@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BrandWordmark } from "@/components/Brand";
+import { useNavBarInset } from "@/components/KeyboardInset";
 import { usePalette } from "@/lib/colors";
 
 type AuthScreenProps = {
@@ -32,11 +33,17 @@ export default function AuthScreen({
 }: AuthScreenProps) {
   const c = usePalette();
   const { width } = useWindowDimensions();
+  const navBarInset = useNavBarInset();
 
   const isDesktop = Platform.OS === "web" && width >= 900;
 
   return (
     <SafeAreaView
+      // No "bottom" edge: on some Android devices SafeAreaView reports the open
+      // keyboard as a bottom inset, which would double the keyboard padding
+      // that KeyboardInset (app/_layout.tsx) already applies. The navigation
+      // bar inset is added to the scroll content instead.
+      edges={["top", "left", "right"]}
       style={{
         flex: 1,
         backgroundColor: c.bg,
@@ -54,7 +61,8 @@ export default function AuthScreen({
             flexGrow: 1,
             justifyContent: "center",
             alignItems: "center",
-            paddingVertical: isDesktop ? 48 : 24,
+            paddingTop: isDesktop ? 48 : 24,
+            paddingBottom: (isDesktop ? 48 : 24) + navBarInset,
             paddingHorizontal: isDesktop ? 32 : 20,
           }}
           keyboardShouldPersistTaps="handled"
