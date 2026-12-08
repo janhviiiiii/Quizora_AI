@@ -1,4 +1,14 @@
+import { Platform } from "react-native";
+
 import { createLoginClient, supabase } from "@/lib/supabase";
+
+// Hosted web app, where the password reset link lands. On web the current
+// site is used instead, so a local test returns to localhost.
+const WEB_APP_URL = process.env.EXPO_PUBLIC_WEB_URL || "https://quizoraai-app.vercel.app";
+
+function webAppUrl() {
+  return Platform.OS === "web" && typeof window !== "undefined" ? window.location.origin : WEB_APP_URL;
+}
 
 // Same rules as sign-up.
 function assertStrongPassword(password: string) {
@@ -162,34 +172,33 @@ export const authService = {
     if (error) throw new Error(error.message || "Unable to change your password.");
   },
 
-  // Forgot password, step 1: email a one-time reset code.
-  // Supabase answers the same way whether or not the email is registered,
-  // so this does not reveal which accounts exist.
+  // Forgot password, step 1: email a reset link. It opens the web page
+  // /reset-password (in the browser, also from a phone), where the new
+  // password is chosen. Supabase answers the same way whether or not the
+  // email is registered, so this does not reveal which accounts exist.
   async sendPasswordReset(email: string) {
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${webAppUrl()}/reset-password`,
+    });
     if (error) throw new Error(resetErrorMessage(error));
   },
 
-  // Forgot password, step 2: verify the code and set the new password.
-  // Runs on a temporary client, so the user is not signed in by the reset;
-  // all existing sessions are signed out and they log in with the new password.
-  async resetPasswordWithCode(email: string, code: string, newPassword: string) {
-    const token = code.replace(/\s+/g, "");
-    if (!/^\d{6,10}$/.test(token)) {
-      throw new Error("Enter the numeric code from the email.");
-    }
+  // Forgot password, step 2 (on /reset-password): set the new password with
+  // the one-time session from the email link. Runs on a temporary client, so
+  // the browser is not signed in by the reset; all existing sessions are
+  // signed out and the user logs in with the new password.
+  async resetPasswordWithLink(accessToken: string, refreshToken: string, newPassword: string) {
     assertStrongPassword(newPassword);
 
     const client = createLoginClient();
     let verified = false;
     try {
-      const { data, error } = await client.auth.verifyOtp({
-        email: email.trim(),
-        token,
-        type: "recovery",
+      const { data, error } = await client.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
       });
       if (error || !data.session) {
-        throw new Error("This code is invalid or has expired. Request a new code and try again.");
+        throw new Error("This reset link is invalid or has expired. Request a new one and try again.");
       }
       verified = true;
 
