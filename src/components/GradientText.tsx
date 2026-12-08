@@ -44,7 +44,7 @@ export default function GradientText({
   // Native: render the gradient using MaskedView.
   return (
     <CompatibleMaskedView
-      style={{ alignSelf: "baseline" }}
+      style={{ maxWidth: "100%" }}
       maskElement={
         <Text style={[textStyle, style, { backgroundColor: "transparent" }]}>
           {children}

@@ -22,6 +22,8 @@
     },
     "web": {
       "output": "single",
+      "themeColor": "#0B0B0B",
+      "description": "AI-assisted live quizzes and assessments for teachers and students.",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [

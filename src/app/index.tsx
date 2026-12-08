@@ -1,17 +1,13 @@
-// Landing Page for Quizora AI
+// Landing page for Quizora AI (signed-out visitors; signed-in users are redirected).
+// Every feature listed here exists in the app; there are no made-up statistics.
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { Link, Redirect } from "expo-router";
 import type { ElementRef } from "react";
 import { useRef, useState } from "react";
 
 import type { LayoutChangeEvent } from "react-native";
-import {
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-  useWindowDimensions,
-} from "react-native";
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BrandMark } from "@/components/Brand";
@@ -21,80 +17,125 @@ import { useAuth } from "@/context/auth";
 import { useHasMounted } from "@/hooks/use-has-mounted";
 import { styles } from "@/styles/landing.styles";
 
-const FEATURES = [
+type IconName = keyof typeof Ionicons.glyphMap;
+
+const FEATURES: { icon: IconName; title: string; description: string }[] = [
   {
-    icon: "sparkles-outline" as const,
-    title: "AI-assisted quiz creation",
+    icon: "sparkles-outline",
+    title: "AI quiz generation",
     description:
-      "Help teachers create multiple-choice questions with AI, then review and edit questions before using them.",
+      "Describe a topic, difficulty, subtopics and extra instructions. Google Gemini drafts multiple-choice questions with explanations in moments.",
   },
   {
-    icon: "people-outline" as const,
-    title: "Live quiz sessions",
+    icon: "shield-checkmark-outline",
+    title: "Built-in answer checks",
     description:
-      "Host interactive quiz sessions so students can participate using a session room code.",
+      "Each AI answer is cross-checked and doubtful questions are flagged, so teachers review them before anything is saved.",
   },
   {
-    icon: "time-outline" as const,
-    title: "Timed assessments",
+    icon: "radio-outline",
+    title: "Live quizzes with room codes",
     description:
-      "Run structured assessments with timed questions and a clear quiz flow.",
+      "Host a session, share a short room code and run every student on the same synchronised timer.",
   },
   {
-    icon: "checkmark-done-outline" as const,
-    title: "Automatic evaluation",
+    icon: "podium-outline",
+    title: "Real-time leaderboard",
     description:
-      "Calculate quiz results from submitted answers and reduce manual checking.",
+      "Scores update instantly over WebSockets as students submit, ranked by score and then by time taken.",
   },
   {
-    icon: "podium-outline" as const,
-    title: "Results and leaderboard",
+    icon: "checkmark-done-outline",
+    title: "Instant auto-grading",
     description:
-      "Review quiz results and compare participant scores after an assessment.",
+      "Answers are graded on the server as soon as students submit. No manual checking, and scores can't be tampered with.",
   },
   {
-    icon: "bar-chart-outline" as const,
-    title: "Performance insights",
+    icon: "analytics-outline",
+    title: "Analytics that explain results",
     description:
-      "Use available quiz results to understand student and class performance.",
+      "Overview, quiz-wise and session-wise views, most-missed questions, per-student answer review and CSV export.",
+  },
+  {
+    icon: "refresh-circle-outline",
+    title: "Practice from mistakes",
+    description:
+      "Turn the most-missed questions of a session into a fresh AI practice quiz with one tap.",
+  },
+  {
+    icon: "school-outline",
+    title: "Classrooms",
+    description:
+      "Group students with join codes, host quizzes for a class and see live sessions on every student's dashboard.",
   },
 ];
 
-const NAV_ITEMS = ["Features", "About", "Services", "Why Quizora AI"] as const;
+const STEPS: { icon: IconName; title: string; description: string }[] = [
+  {
+    icon: "create-outline",
+    title: "Describe a topic",
+    description: "Pick a topic, difficulty and number of questions, or write questions yourself.",
+  },
+  {
+    icon: "eye-outline",
+    title: "Review and edit",
+    description: "Check flagged questions, tweak options and explanations, then save the quiz.",
+  },
+  {
+    icon: "play-circle-outline",
+    title: "Host it live",
+    description: "Students join with the room code and answer against the same timer.",
+  },
+  {
+    icon: "stats-chart-outline",
+    title: "Learn from results",
+    description: "See the leaderboard, analytics and missed questions, then generate practice.",
+  },
+];
 
+const FOR_TEACHERS = [
+  "Generate quizzes with AI or build them by hand",
+  "Host live sessions for a class or anyone with the code",
+  "Watch the leaderboard update in real time",
+  "Find weak topics with question-level analytics",
+  "Export results to CSV",
+];
+
+const FOR_STUDENTS = [
+  "Join classrooms and live quizzes with a code",
+  "See your score as soon as you submit",
+  "Track your results history and topic strengths",
+  "Earn badges for milestones, podiums and perfect scores",
+  "Share your results with friends",
+];
+
+const TRUST: { icon: IconName; title: string; description: string }[] = [
+  {
+    icon: "lock-closed-outline",
+    title: "Secure by design",
+    description: "Sign in securely with email and password. Row-level security keeps every account's data private.",
+  },
+  {
+    icon: "people-circle-outline",
+    title: "Built for two roles",
+    description: "Separate teacher and student dashboards, with roles checked on the server.",
+  },
+  {
+    icon: "speedometer-outline",
+    title: "Fair AI usage",
+    description: "Server-side limits share AI generation fairly and keep the service available.",
+  },
+  {
+    icon: "phone-portrait-outline",
+    title: "Works everywhere",
+    description: "Android app and an installable web app for laptops, tablets and iPhones.",
+  },
+];
+
+const NAV_ITEMS = ["Features", "How it works", "For you", "Why Quizora AI"] as const;
 type SectionName = (typeof NAV_ITEMS)[number];
 
-const SERVICE_STEPS = [
-  {
-    number: "01",
-    title: "Prepare a quiz",
-    description: "Create questions and review AI-assisted suggestions.",
-  },
-  {
-    number: "02",
-    title: "Start a session",
-    description: "Host an assessment and share its room code with students.",
-  },
-  {
-    number: "03",
-    title: "Students participate",
-    description: "Students join the session and submit their answers.",
-  },
-  {
-    number: "04",
-    title: "Review results",
-    description:
-      "Check submitted scores and available performance information.",
-  },
-];
-
-const BENEFITS = [
-  "AI assistance when preparing multiple-choice questions",
-  "Teacher review and editing before a quiz is used",
-  "Room-code based participation for students",
-  "Timed quiz sessions and submitted answers",
-  "Results and performance information from completed quizzes",
-];
+const SAMPLE_OPTIONS = ["Roots", "Leaves", "Stem", "Flowers"];
 
 export default function LandingPage() {
   const { user, loading } = useAuth();
@@ -105,14 +146,11 @@ export default function LandingPage() {
 
   // Responsive desktop layout is enabled after browser hydration.
   const isWide = hasMounted && width >= 760;
+  const isDesktop = hasMounted && width >= 1024;
 
   const scrollRef = useRef<ElementRef<typeof ScrollView>>(null);
-
   const [menuOpen, setMenuOpen] = useState(false);
-
-  const [sectionPositions, setSectionPositions] = useState<
-    Partial<Record<SectionName, number>>
-  >({});
+  const [sectionPositions, setSectionPositions] = useState<Partial<Record<SectionName, number>>>({});
 
   // Wait for the saved session to be restored before choosing a screen;
   // otherwise signed-in users see the landing page flash before the redirect.
@@ -122,52 +160,30 @@ export default function LandingPage() {
 
   // Redirect authenticated users to the application based on their stored role.
   if (user) {
-    return (
-      <Redirect
-        href={user.role === "teacher" ? ("/(teacher)" as never) : ("/(app)" as never)}
-      />
-    );
+    return <Redirect href={user.role === "teacher" ? ("/(teacher)" as never) : ("/(app)" as never)} />;
   }
 
-  // Record section positions for navigation scrolling.
   const registerSection = (name: SectionName) => (event: LayoutChangeEvent) => {
-    setSectionPositions((current) => ({
-      ...current,
-      [name]: event.nativeEvent.layout.y,
-    }));
+    const y = event.nativeEvent.layout.y;
+    setSectionPositions((current) => ({ ...current, [name]: y }));
   };
 
-  // Scroll to a selected landing page section.
   const navigateTo = (name: SectionName) => {
     const y = sectionPositions[name];
-
-    if (y !== undefined) {
-      scrollRef.current?.scrollTo({
-        y,
-        animated: true,
-      });
-    }
-
+    if (y !== undefined) scrollRef.current?.scrollTo({ y, animated: true });
     setMenuOpen(false);
   };
 
-  // Scroll back to the top.
   const navigateHome = () => {
-    scrollRef.current?.scrollTo({
-      y: 0,
-      animated: true,
-    });
-
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
     setMenuOpen(false);
   };
+
+  const cardWidth = isDesktop ? styles.quarterCard : isWide ? styles.halfCard : styles.fullCard;
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
-      <ScrollView
-        ref={scrollRef}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
+      <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {/* HEADER */}
         <View style={styles.header}>
           <Pressable
@@ -176,21 +192,14 @@ export default function LandingPage() {
             accessibilityRole="button"
             accessibilityLabel="Quizora AI home"
           >
-            <BrandMark size={42} />
-
+            <BrandMark size={40} />
             <Text style={styles.logoText}>Quizora AI</Text>
           </Pressable>
 
-          {/* Desktop navigation */}
           {isWide && (
             <View style={styles.desktopNav}>
               {NAV_ITEMS.map((item) => (
-                <Pressable
-                  key={item}
-                  onPress={() => navigateTo(item)}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                >
+                <Pressable key={item} onPress={() => navigateTo(item)} hitSlop={8} accessibilityRole="button">
                   <Text style={styles.navText}>{item}</Text>
                 </Pressable>
               ))}
@@ -202,13 +211,12 @@ export default function LandingPage() {
               <>
                 <Link href="/login" asChild>
                   <Pressable hitSlop={8}>
-                    <Text style={styles.navText}>Sign In</Text>
+                    <Text style={styles.navText}>Sign in</Text>
                   </Pressable>
                 </Link>
-
                 <Link href="/signup" asChild>
                   <Pressable style={styles.smallButton}>
-                    <Text style={styles.darkButtonText}>Sign Up</Text>
+                    <Text style={styles.smallButtonText}>Get started</Text>
                   </Pressable>
                 </Link>
               </>
@@ -219,11 +227,7 @@ export default function LandingPage() {
                 accessibilityRole="button"
                 accessibilityLabel={menuOpen ? "Close menu" : "Open menu"}
               >
-                <Ionicons
-                  name={menuOpen ? "close" : "menu"}
-                  size={29}
-                  color="#FFFFFF"
-                />
+                <Ionicons name={menuOpen ? "close" : "menu"} size={29} color="#FFFFFF" />
               </Pressable>
             )}
           </View>
@@ -233,268 +237,262 @@ export default function LandingPage() {
         {!isWide && menuOpen && (
           <View style={styles.mobileMenu}>
             {NAV_ITEMS.map((item) => (
-              <Pressable
-                key={item}
-                onPress={() => navigateTo(item)}
-                style={styles.mobileMenuItem}
-              >
+              <Pressable key={item} onPress={() => navigateTo(item)} style={styles.mobileMenuItem}>
                 <Text style={styles.menuText}>{item}</Text>
               </Pressable>
             ))}
-
             <View style={styles.menuDivider} />
-
             <Link href="/login" asChild>
               <Pressable style={styles.outlineButton}>
-                <Text style={styles.whiteButtonText}>Sign In</Text>
+                <Text style={styles.whiteButtonText}>Sign in</Text>
               </Pressable>
             </Link>
-
             <Link href="/signup" asChild>
               <Pressable style={styles.primaryButton}>
-                <Text style={styles.darkButtonText}>Sign Up</Text>
+                <Text style={styles.darkButtonText}>Get started</Text>
               </Pressable>
             </Link>
           </View>
         )}
 
-        {/* HERO SECTION */}
-        <View style={styles.hero}>
-          <View style={styles.pill}>
-            <Ionicons name="sparkles-outline" size={18} color="#FFFFFF" />
+        {/* HERO */}
+        <LinearGradient colors={["#1C1429", "#0B0B0B"]} style={styles.heroBackground}>
+          <View style={[styles.hero, isDesktop && styles.heroDesktop]}>
+            <View style={[styles.heroCopy, isDesktop && styles.heroCopyDesktop]}>
+              <View style={styles.pill}>
+                <Ionicons name="sparkles" size={15} color="#B69AFF" />
+                <Text style={styles.pillText}>Powered by Google Gemini</Text>
+              </View>
 
-            <Text style={styles.pillText}>
-              AI-assisted quiz and assessment platform
-            </Text>
-          </View>
-
-          {/* Hero heading: separate text nodes for native compatibility. */}
-          <View style={styles.heroHeadingGroup}>
-            <Text
-              style={[
-                styles.heading,
-                isWide ? styles.headingDesktop : styles.headingMobile,
-              ]}
-            >
-              Make Learning Interactive with
-            </Text>
-
-            <GradientText
-              style={[styles.purple, styles.heroGradientText]}
-              fontSize={isWide ? 50 : 36}
-              lineHeight={isWide ? 59 : 44}
-            >
-              Quizora AI
-            </GradientText>
-          </View>
-
-          <Text style={styles.subtitle}>
-            Create quizzes with AI assistance, host live assessments, and review
-            results in one platform built for teachers and students.
-          </Text>
-
-          <View
-            style={[styles.heroButtons, !isWide && styles.mobileHeroButtons]}
-          >
-            <Link href="/signup" asChild>
-              <Pressable style={styles.primaryButton}>
-                <Text style={styles.darkButtonText}>Get Started</Text>
-
-                <Ionicons name="arrow-forward" size={19} color="#111111" />
-              </Pressable>
-            </Link>
-
-            <Pressable
-              style={styles.outlineButton}
-              onPress={() => navigateTo("Features")}
-            >
-              <Text style={styles.whiteButtonText}>Explore Features</Text>
-            </Pressable>
-          </View>
-        </View>
-
-        {/* FEATURES SECTION */}
-        <View onLayout={registerSection("Features")} style={styles.section}>
-          <Text style={styles.sectionEyebrow}>WHAT YOU CAN DO</Text>
-
-          <View style={styles.sectionHeading}>
-            <Text style={styles.sectionTitle}>Tools for</Text>
-
-            <GradientText
-              style={styles.sectionTitle}
-              fontSize={29}
-              lineHeight={37}
-            >
-              better assessments
-            </GradientText>
-          </View>
-
-          <Text style={styles.sectionSubtitle}>
-            From preparing questions to hosting quizzes and reviewing results,
-            Quizora AI brings the assessment workflow together.
-          </Text>
-
-          <View style={styles.featureGrid}>
-            {FEATURES.map((feature) => (
-              <View
-                key={feature.title}
-                style={[
-                  styles.featureCard,
-                  isWide ? styles.featureCardDesktop : styles.featureCardMobile,
-                ]}
-              >
-                <View style={styles.featureIcon}>
-                  <Ionicons name={feature.icon} size={25} color="#FFFFFF" />
-                </View>
-
-                <Text style={styles.featureTitle}>{feature.title}</Text>
-
-                <Text style={styles.featureDescription}>
-                  {feature.description}
+              <View style={[styles.heroHeadingGroup, isDesktop && styles.alignStart]}>
+                <Text
+                  style={[
+                    styles.heading,
+                    isWide ? styles.headingDesktop : styles.headingMobile,
+                    isDesktop && styles.textLeft,
+                  ]}
+                >
+                  Turn any topic into a
                 </Text>
+                <GradientText
+                  style={[styles.heroGradientText, isDesktop && styles.textLeft]}
+                  fontSize={isWide ? 50 : 36}
+                  lineHeight={isWide ? 59 : 44}
+                >
+                  live AI quiz
+                </GradientText>
               </View>
-            ))}
-          </View>
-        </View>
 
-        {/* ABOUT SECTION */}
-        <View onLayout={registerSection("About")} style={styles.contentSection}>
-          <Text style={styles.sectionEyebrow}>ABOUT THE PLATFORM</Text>
+              <Text style={[styles.subtitle, isDesktop && styles.textLeft]}>
+                Generate questions with AI, review them in seconds, host live quizzes with a room code and see
+                exactly where your class needs help.
+              </Text>
 
-          <View style={styles.sectionHeading}>
-            <Text style={styles.sectionTitle}>About</Text>
-
-            <GradientText
-              style={styles.sectionTitle}
-              fontSize={29}
-              lineHeight={37}
-            >
-              Quizora AI
-            </GradientText>
-          </View>
-
-          <Text style={styles.bodyText}>
-            Quizora AI is designed to support teachers in preparing and
-            conducting quizzes, while giving students a straightforward way to
-            participate in assessments.
-          </Text>
-
-          <Text style={styles.bodyText}>
-            Teachers can use AI assistance to prepare multiple-choice questions,
-            review and edit them, and organize quiz sessions. Students can join
-            a session with its room code, answer questions, and view results
-            when they are made available.
-          </Text>
-        </View>
-
-        {/* SERVICES SECTION */}
-        <View
-          onLayout={registerSection("Services")}
-          style={styles.contentSection}
-        >
-          <Text style={styles.sectionEyebrow}>HOW IT WORKS</Text>
-
-          <View style={styles.sectionHeading}>
-            <Text style={styles.sectionTitle}>Quiz creation</Text>
-
-            <GradientText
-              style={styles.sectionTitle}
-              fontSize={29}
-              lineHeight={37}
-            >
-              to results
-            </GradientText>
-          </View>
-
-          <Text style={styles.sectionSubtitle}>
-            A simple assessment flow for teachers and students.
-          </Text>
-
-          <View style={styles.serviceList}>
-            {SERVICE_STEPS.map((step) => (
-              <View key={step.number} style={styles.serviceCard}>
-                <Text style={styles.serviceNumber}>{step.number}</Text>
-
-                <View style={styles.serviceCopy}>
-                  <Text style={styles.featureTitle}>{step.title}</Text>
-
-                  <Text style={styles.featureDescription}>
-                    {step.description}
-                  </Text>
-                </View>
+              <View style={[styles.heroButtons, !isWide && styles.mobileHeroButtons]}>
+                <Link href="/signup" asChild>
+                  <Pressable style={styles.primaryButton}>
+                    <Text style={styles.darkButtonText}>Get started free</Text>
+                    <Ionicons name="arrow-forward" size={19} color="#17121F" />
+                  </Pressable>
+                </Link>
+                <Link href="/login" asChild>
+                  <Pressable style={styles.outlineButton}>
+                    <Text style={styles.whiteButtonText}>I have an account</Text>
+                  </Pressable>
+                </Link>
               </View>
-            ))}
-          </View>
-        </View>
 
-        {/* WHY QUIZORA AI SECTION */}
-        <View
-          onLayout={registerSection("Why Quizora AI")}
-          style={styles.contentSection}
-        >
-          <Text style={styles.sectionEyebrow}>WHY QUIZORA AI</Text>
-
-          <View style={styles.sectionHeading}>
-            <Text style={styles.sectionTitle}>One</Text>
-
-            <GradientText
-              style={styles.sectionTitle}
-              fontSize={29}
-              lineHeight={37}
-            >
-              connected quiz workflow
-            </GradientText>
-          </View>
-
-          <Text style={styles.bodyText}>
-            Quizora AI brings quiz preparation, live participation, and result
-            review into one place. It is designed to make classroom assessments
-            easier to organize without making unsupported promises about
-            learning outcomes.
-          </Text>
-
-          {BENEFITS.map((item) => (
-            <View key={item} style={styles.checkRow}>
-              <Ionicons
-                name="checkmark-circle-outline"
-                size={21}
-                color="#B69AFF"
-              />
-
-              <Text style={styles.checkText}>{item}</Text>
+              <View style={[styles.heroTags, isDesktop && styles.alignStart]}>
+                {["For teachers", "For students", "Android & web"].map((tag) => (
+                  <View key={tag} style={styles.heroTag}>
+                    <Ionicons name="checkmark" size={14} color="#B69AFF" />
+                    <Text style={styles.heroTagText}>{tag}</Text>
+                  </View>
+                ))}
+              </View>
             </View>
-          ))}
+
+            {/* Illustrative example of a generated question (not live data). */}
+            <View style={[styles.preview, isDesktop && styles.previewDesktop]}>
+              <View style={styles.previewHeader}>
+                <View style={styles.previewBadge}>
+                  <Ionicons name="sparkles" size={13} color="#17121F" />
+                  <Text style={styles.previewBadgeText}>AI generated</Text>
+                </View>
+                <Text style={styles.previewMeta}>Example · Biology · Easy</Text>
+              </View>
+
+              <Text style={styles.previewQuestion}>Which part of a plant absorbs water from the soil?</Text>
+
+              <View style={styles.previewOptions}>
+                {SAMPLE_OPTIONS.map((option, i) => {
+                  const correct = i === 0;
+                  return (
+                    <View key={option} style={[styles.previewOption, correct && styles.previewOptionCorrect]}>
+                      <Text style={[styles.previewLetter, correct && styles.previewLetterCorrect]}>
+                        {String.fromCharCode(65 + i)}
+                      </Text>
+                      <Text style={styles.previewOptionText}>{option}</Text>
+                      {correct ? <Ionicons name="checkmark-circle" size={18} color="#4ADE80" /> : null}
+                    </View>
+                  );
+                })}
+              </View>
+
+              <View style={styles.previewFooter}>
+                <Ionicons name="shield-checkmark-outline" size={15} color="#4ADE80" />
+                <Text style={styles.previewFooterText}>Answer checked · ready for teacher review</Text>
+              </View>
+            </View>
+          </View>
+        </LinearGradient>
+
+        {/* FEATURES */}
+        <View onLayout={registerSection("Features")} style={styles.section}>
+          <Text style={styles.sectionEyebrow}>FEATURES</Text>
+          <View style={styles.sectionHeading}>
+            <Text style={styles.sectionTitle}>Everything for</Text>
+            <GradientText style={styles.sectionTitle} fontSize={29} lineHeight={37}>
+              smarter quizzes
+            </GradientText>
+          </View>
+          <Text style={styles.sectionSubtitle}>
+            From the first question to the final insight, Quizora AI handles the whole assessment workflow.
+          </Text>
+
+          <View style={styles.cardGrid}>
+            {FEATURES.map((feature) => (
+              <View key={feature.title} style={[styles.featureCard, cardWidth]}>
+                <View style={styles.featureIcon}>
+                  <Ionicons name={feature.icon} size={23} color="#B69AFF" />
+                </View>
+                <Text style={styles.featureTitle}>{feature.title}</Text>
+                <Text style={styles.featureDescription}>{feature.description}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        {/* HOW IT WORKS */}
+        <View onLayout={registerSection("How it works")} style={styles.sectionAlt}>
+          <Text style={styles.sectionEyebrow}>HOW IT WORKS</Text>
+          <View style={styles.sectionHeading}>
+            <Text style={styles.sectionTitle}>From topic to</Text>
+            <GradientText style={styles.sectionTitle} fontSize={29} lineHeight={37}>
+              insight in four steps
+            </GradientText>
+          </View>
+
+          <View style={[styles.cardGrid, styles.stepsGrid]}>
+            {STEPS.map((step, i) => (
+              <View key={step.title} style={[styles.stepCard, cardWidth]}>
+                <View style={styles.stepTop}>
+                  <View style={styles.stepIcon}>
+                    <Ionicons name={step.icon} size={22} color="#17121F" />
+                  </View>
+                  <Text style={styles.stepNumber}>{String(i + 1).padStart(2, "0")}</Text>
+                </View>
+                <Text style={styles.featureTitle}>{step.title}</Text>
+                <Text style={styles.featureDescription}>{step.description}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        {/* FOR TEACHERS / STUDENTS */}
+        <View onLayout={registerSection("For you")} style={styles.section}>
+          <Text style={styles.sectionEyebrow}>MADE FOR BOTH SIDES OF THE CLASSROOM</Text>
+          <View style={styles.sectionHeading}>
+            <Text style={styles.sectionTitle}>One app,</Text>
+            <GradientText style={styles.sectionTitle} fontSize={29} lineHeight={37}>
+              two experiences
+            </GradientText>
+          </View>
+
+          <View style={[styles.roleGrid, isWide && styles.roleGridWide]}>
+            {[
+              { icon: "easel-outline" as IconName, title: "For teachers", items: FOR_TEACHERS },
+              { icon: "school-outline" as IconName, title: "For students", items: FOR_STUDENTS },
+            ].map((role) => (
+              <View key={role.title} style={[styles.roleCard, isWide && styles.roleCardWide]}>
+                <View style={styles.roleHeader}>
+                  <View style={styles.featureIcon}>
+                    <Ionicons name={role.icon} size={23} color="#B69AFF" />
+                  </View>
+                  <Text style={styles.roleTitle}>{role.title}</Text>
+                </View>
+                {role.items.map((item) => (
+                  <View key={item} style={styles.checkRow}>
+                    <Ionicons name="checkmark-circle" size={20} color="#B69AFF" />
+                    <Text style={styles.checkText}>{item}</Text>
+                  </View>
+                ))}
+              </View>
+            ))}
+          </View>
+        </View>
+
+        {/* WHY QUIZORA AI */}
+        <View onLayout={registerSection("Why Quizora AI")} style={styles.sectionAlt}>
+          <Text style={styles.sectionEyebrow}>WHY QUIZORA AI</Text>
+          <View style={styles.sectionHeading}>
+            <Text style={styles.sectionTitle}>Reliable, fair and</Text>
+            <GradientText style={styles.sectionTitle} fontSize={29} lineHeight={37}>
+              private
+            </GradientText>
+          </View>
+
+          <View style={styles.cardGrid}>
+            {TRUST.map((item) => (
+              <View key={item.title} style={[styles.featureCard, cardWidth]}>
+                <View style={styles.featureIcon}>
+                  <Ionicons name={item.icon} size={23} color="#B69AFF" />
+                </View>
+                <Text style={styles.featureTitle}>{item.title}</Text>
+                <Text style={styles.featureDescription}>{item.description}</Text>
+              </View>
+            ))}
+          </View>
         </View>
 
         {/* CALL TO ACTION */}
-        <View style={styles.ctaSection}>
-          <Text style={styles.sectionTitle}>Ready to get started?</Text>
-
-          <Text style={styles.sectionSubtitle}>
-            Create an account to explore Quizora AI.
-          </Text>
-
-          <Link href="/signup" asChild>
-            <Pressable style={styles.primaryButton}>
-              <Text style={styles.darkButtonText}>Create an Account</Text>
-
-              <Ionicons name="arrow-forward" size={19} color="#111111" />
-            </Pressable>
-          </Link>
+        <View style={styles.ctaWrap}>
+          <LinearGradient
+            colors={["#2A1F45", "#16121F"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.ctaCard}
+          >
+            <BrandMark size={56} />
+            <Text style={styles.ctaTitle}>Ready for your next quiz?</Text>
+            <Text style={styles.ctaSubtitle}>
+              Create a free account as a teacher or a student and try your first AI quiz today.
+            </Text>
+            <View style={[styles.heroButtons, !isWide && styles.mobileHeroButtons]}>
+              <Link href="/signup" asChild>
+                <Pressable style={styles.primaryButton}>
+                  <Text style={styles.darkButtonText}>Create a free account</Text>
+                  <Ionicons name="arrow-forward" size={19} color="#17121F" />
+                </Pressable>
+              </Link>
+              <Link href="/login" asChild>
+                <Pressable style={styles.outlineButton}>
+                  <Text style={styles.whiteButtonText}>Sign in</Text>
+                </Pressable>
+              </Link>
+            </View>
+          </LinearGradient>
         </View>
 
         {/* FOOTER */}
         <View style={styles.footer}>
           <View style={styles.logo}>
-            <BrandMark size={38} />
-
+            <BrandMark size={34} />
             <Text style={styles.logoText}>Quizora AI</Text>
           </View>
-
           <Text style={styles.footerDescription}>
-            AI-assisted quizzes and assessments for teachers and students.
+            AI-powered live quizzes and assessments for teachers and students.
           </Text>
-
           <View style={styles.footerLinks}>
             {NAV_ITEMS.map((item) => (
               <Pressable key={item} onPress={() => navigateTo(item)}>
@@ -502,454 +500,9 @@ export default function LandingPage() {
               </Pressable>
             ))}
           </View>
-
-          <Text style={styles.copyright}>
-            © Quizora AI. All rights reserved.
-          </Text>
+          <Text style={styles.copyright}>© {new Date().getFullYear()} Quizora AI. All rights reserved.</Text>
         </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
-
-// import { Ionicons } from "@expo/vector-icons";
-// import { Link, Redirect } from "expo-router";
-// import type { ElementRef } from "react";
-// import { useEffect, useRef, useState } from "react";
-
-// import {
-//   LayoutChangeEvent,
-//   Pressable,
-//   ScrollView,
-//   Text,
-//   View,
-//   useWindowDimensions,
-// } from "react-native";
-// import { SafeAreaView } from "react-native-safe-area-context";
-
-// import { useAuth } from "@/context/auth";
-// // css of Landing page
-// import { styles } from "@/styles/landing.styles";
-// // Purple Gradient Text Component
-// import GradientText from "@/components/GradientText";
-
-// const FEATURES = [
-//   {
-//     icon: "sparkles-outline" as const,
-//     title: "AI-assisted quiz creation",
-//     description:
-//       "Help teachers create multiple-choice questions with AI, then review and edit questions before using them.",
-//   },
-//   {
-//     icon: "people-outline" as const,
-//     title: "Live quiz sessions",
-//     description:
-//       "Host interactive quiz sessions so students can participate using a session room code.",
-//   },
-//   {
-//     icon: "time-outline" as const,
-//     title: "Timed assessments",
-//     description:
-//       "Run structured assessments with timed questions and a clear quiz flow.",
-//   },
-//   {
-//     icon: "checkmark-done-outline" as const,
-//     title: "Automatic evaluation",
-//     description:
-//       "Calculate quiz results from submitted answers and reduce manual checking.",
-//   },
-//   {
-//     icon: "podium-outline" as const,
-//     title: "Results and leaderboard",
-//     description:
-//       "Review quiz results and compare participant scores after an assessment.",
-//   },
-//   {
-//     icon: "bar-chart-outline" as const,
-//     title: "Performance insights",
-//     description:
-//       "Use available quiz results to understand student and class performance.",
-//   },
-// ];
-
-// const NAV_ITEMS = ["Features", "About", "Services", "Why Quizora AI"] as const;
-// type SectionName = (typeof NAV_ITEMS)[number];
-
-// export default function LandingPage() {
-//   const { user } = useAuth();
-//   const { width } = useWindowDimensions();
-//   const [hasMounted, setHasMounted] = useState(false);
-
-//   useEffect(() => {
-//     setHasMounted(true);
-//   }, []);
-
-//   const isWide = width >= 760;
-//   const scrollRef = useRef<ElementRef<typeof ScrollView>>(null);
-//   const [menuOpen, setMenuOpen] = useState(false);
-//   const [sectionPositions, setSectionPositions] = useState<
-//     Partial<Record<SectionName, number>>
-//   >({});
-
-//   if (user) return <Redirect href="/(app)" />;
-
-//   const registerSection = (name: SectionName) => (event: LayoutChangeEvent) => {
-//     setSectionPositions((current) => ({
-//       ...current,
-//       [name]: event.nativeEvent.layout.y,
-//     }));
-//   };
-
-//   const navigateTo = (name: SectionName) => {
-//     const y = sectionPositions[name];
-
-//     if (y !== undefined) {
-//       scrollRef.current?.scrollTo({
-//         y,
-//         animated: true,
-//       });
-//     }
-
-//     setMenuOpen(false);
-//   };
-//   return (
-//     <SafeAreaView style={styles.screen} edges={["top"]}>
-//       <ScrollView
-//         ref={scrollRef}
-//         showsVerticalScrollIndicator={false}
-//         keyboardShouldPersistTaps="handled"
-//       >
-//         {/* Header */}
-//         <View style={styles.header}>
-//           <Pressable
-//             style={styles.logo}
-//             onPress={() =>
-//               scrollRef.current?.scrollTo({ y: 0, animated: true })
-//             }
-//             accessibilityRole="button"
-//             accessibilityLabel="Quizora AI home"
-//           >
-//             <View style={styles.logoIcon}>
-//               <Ionicons name="school-outline" size={25} color="#171717" />
-//             </View>
-//             <Text style={styles.logoText}>Quizora AI</Text>
-//           </Pressable>
-
-//           {isWide && (
-//             <View style={styles.desktopNav}>
-//               {NAV_ITEMS.map((item) => (
-//                 <Pressable
-//                   key={item}
-//                   onPress={() => navigateTo(item)}
-//                   hitSlop={8}
-//                   accessibilityRole="button"
-//                 >
-//                   <Text style={styles.navText}>{item}</Text>
-//                 </Pressable>
-//               ))}
-//             </View>
-//           )}
-
-//           <View style={styles.headerActions}>
-//             {isWide ? (
-//               <>
-//                 <Link href="/login" asChild>
-//                   <Pressable hitSlop={8}>
-//                     <Text style={styles.navText}>Sign In</Text>
-//                   </Pressable>
-//                 </Link>
-//                 <Link href="/signup" asChild>
-//                   <Pressable style={styles.smallButton}>
-//                     <Text style={styles.darkButtonText}>Sign Up</Text>
-//                   </Pressable>
-//                 </Link>
-//               </>
-//             ) : (
-//               <Pressable
-//                 onPress={() => setMenuOpen((open) => !open)}
-//                 hitSlop={12}
-//                 accessibilityRole="button"
-//                 accessibilityLabel={menuOpen ? "Close menu" : "Open menu"}
-//               >
-//                 <Ionicons
-//                   name={menuOpen ? "close" : "menu"}
-//                   size={29}
-//                   color="#FFFFFF"
-//                 />
-//               </Pressable>
-//             )}
-//           </View>
-//         </View>
-
-//         {/* Mobile navigation */}
-//         {!isWide && menuOpen && (
-//           <View style={styles.mobileMenu}>
-//             {NAV_ITEMS.map((item) => (
-//               <Pressable
-//                 key={item}
-//                 onPress={() => navigateTo(item)}
-//                 style={styles.mobileMenuItem}
-//               >
-//                 <Text style={styles.menuText}>{item}</Text>
-//               </Pressable>
-//             ))}
-//             <View style={styles.menuDivider} />
-//             <Link href="/login" asChild>
-//               <Pressable style={styles.outlineButton}>
-//                 <Text style={styles.whiteButtonText}>Sign In</Text>
-//               </Pressable>
-//             </Link>
-//             <Link href="/signup" asChild>
-//               <Pressable style={styles.primaryButton}>
-//                 <Text style={styles.darkButtonText}>Sign Up</Text>
-//               </Pressable>
-//             </Link>
-//           </View>
-//         )}
-
-//         {/* Hero */}
-//         <View style={styles.hero}>
-//           <View style={styles.pill}>
-//             <Ionicons name="sparkles-outline" size={18} color="#FFFFFF" />
-//             <Text style={styles.pillText}>
-//               AI-assisted quiz and assessment platform
-//             </Text>
-//           </View>
-
-//           <Text
-//             style={[
-//               styles.heading,
-//               {
-//                 fontSize: isWide ? 50 : 36,
-//                 lineHeight: isWide ? 59 : 44,
-//               },
-//             ]}
-//           >
-//             Make Learning Interactive with{" "}
-//             <GradientText
-//               style={styles.purple}
-//               fontSize={isWide ? 50 : 36}
-//               lineHeight={isWide ? 59 : 44}
-//             >
-//               Quizora AI
-//             </GradientText>
-//           </Text>
-
-//           <Text style={styles.subtitle}>
-//             Create quizzes with AI assistance, host live assessments, and review
-//             results in one platform built for teachers and students.
-//           </Text>
-
-//           <View
-//             style={[styles.heroButtons, !isWide && styles.mobileHeroButtons]}
-//           >
-//             <Link href="/signup" asChild>
-//               <Pressable style={styles.primaryButton}>
-//                 <Text style={styles.darkButtonText}>Get Started</Text>
-//                 <Ionicons name="arrow-forward" size={19} color="#111111" />
-//               </Pressable>
-//             </Link>
-//             <Pressable
-//               style={styles.outlineButton}
-//               onPress={() => navigateTo("Features")}
-//             >
-//               <Text style={styles.whiteButtonText}>Explore Features</Text>
-//             </Pressable>
-//           </View>
-//         </View>
-
-//         {/* Features */}
-//         <View onLayout={registerSection("Features")} style={styles.section}>
-//           <Text style={styles.sectionEyebrow}>WHAT YOU CAN DO</Text>
-//           <View style={styles.sectionHeading}>
-//             <Text style={styles.sectionTitle}>Tools for</Text>
-//             <GradientText
-//               style={styles.sectionTitle}
-//               fontSize={29}
-//               lineHeight={37}
-//             >
-//               better assessments
-//             </GradientText>
-//           </View>
-//           <Text style={styles.sectionSubtitle}>
-//             From preparing questions to hosting quizzes and reviewing results,
-//             Quizora AI brings the assessment workflow together.
-//           </Text>
-
-//           <View style={styles.featureGrid}>
-//             {FEATURES.map((feature) => (
-//               <View
-//                 key={feature.title}
-//                 style={[styles.featureCard, { width: isWide ? "31%" : "100%" }]}
-//               >
-//                 <View style={styles.featureIcon}>
-//                   <Ionicons name={feature.icon} size={25} color="#FFFFFF" />
-//                 </View>
-//                 <Text style={styles.featureTitle}>{feature.title}</Text>
-//                 <Text style={styles.featureDescription}>
-//                   {feature.description}
-//                 </Text>
-//               </View>
-//             ))}
-//           </View>
-//         </View>
-
-//         {/* About */}
-//         <View onLayout={registerSection("About")} style={styles.contentSection}>
-//           <Text style={styles.sectionEyebrow}>ABOUT THE PLATFORM</Text>
-//           <View style={styles.sectionHeading}>
-//             <Text style={styles.sectionTitle}>About</Text>
-//             <GradientText
-//               style={styles.sectionTitle}
-//               fontSize={29}
-//               lineHeight={37}
-//             >
-//               Quizora AI
-//             </GradientText>
-//           </View>
-//           <Text style={styles.bodyText}>
-//             Quizora AI is designed to support teachers in preparing and
-//             conducting quizzes, while giving students a straightforward way to
-//             participate in assessments.
-//           </Text>
-//           <Text style={styles.bodyText}>
-//             Teachers can use AI assistance to prepare multiple-choice questions,
-//             review and edit them, and organize quiz sessions. Students can join
-//             a session with its room code, answer questions, and view results
-//             when they are made available.
-//           </Text>
-//         </View>
-
-//         {/* Services */}
-//         <View
-//           onLayout={registerSection("Services")}
-//           style={styles.contentSection}
-//         >
-//           <Text style={styles.sectionEyebrow}>HOW IT WORKS</Text>
-//           <View style={styles.sectionHeading}>
-//             <Text style={styles.sectionTitle}>Quiz creation</Text>
-//             <GradientText
-//               style={styles.sectionTitle}
-//               fontSize={29}
-//               lineHeight={37}
-//             >
-//               to results
-//             </GradientText>
-//           </View>{" "}
-//           <Text style={styles.sectionSubtitle}>
-//             A simple assessment flow for teachers and students.
-//           </Text>
-//           <View style={styles.serviceList}>
-//             {[
-//               [
-//                 "01",
-//                 "Prepare a quiz",
-//                 "Create questions and review AI-assisted suggestions.",
-//               ],
-//               [
-//                 "02",
-//                 "Start a session",
-//                 "Host an assessment and share its room code with students.",
-//               ],
-//               [
-//                 "03",
-//                 "Students participate",
-//                 "Students join the session and submit their answers.",
-//               ],
-//               [
-//                 "04",
-//                 "Review results",
-//                 "Check submitted scores and available performance information.",
-//               ],
-//             ].map(([number, title, description]) => (
-//               <View key={number} style={styles.serviceCard}>
-//                 <Text style={styles.serviceNumber}>{number}</Text>
-//                 <View style={styles.serviceCopy}>
-//                   <Text style={styles.featureTitle}>{title}</Text>
-//                   <Text style={styles.featureDescription}>{description}</Text>
-//                 </View>
-//               </View>
-//             ))}
-//           </View>
-//         </View>
-
-//         {/* Why Quizora AI */}
-//         <View
-//           onLayout={registerSection("Why Quizora AI")}
-//           style={styles.contentSection}
-//         >
-//           <Text style={styles.sectionEyebrow}>WHY QUIZORA AI</Text>
-//           <View style={styles.sectionHeading}>
-//             <Text style={styles.sectionTitle}>One</Text>
-//             <GradientText
-//               style={styles.sectionTitle}
-//               fontSize={29}
-//               lineHeight={37}
-//             >
-//               connected quiz workflow
-//             </GradientText>
-//           </View>{" "}
-//           <Text style={styles.bodyText}>
-//             Quizora AI brings quiz preparation, live participation, and result
-//             review into one place. It is designed to make classroom assessments
-//             easier to organize without making unsupported promises about
-//             learning outcomes.
-//           </Text>
-//           {[
-//             "AI assistance when preparing multiple-choice questions",
-//             "Teacher review and editing before a quiz is used",
-//             "Room-code based participation for students",
-//             "Timed quiz sessions and submitted answers",
-//             "Results and performance information from completed quizzes",
-//           ].map((item) => (
-//             <View key={item} style={styles.checkRow}>
-//               <Ionicons
-//                 name="checkmark-circle-outline"
-//                 size={21}
-//                 color="#B69AFF"
-//               />
-//               <Text style={styles.checkText}>{item}</Text>
-//             </View>
-//           ))}
-//         </View>
-
-//         {/* Call to action */}
-//         <View style={styles.ctaSection}>
-//           <Text style={styles.sectionTitle}>Ready to get started?</Text>
-//           <Text style={styles.sectionSubtitle}>
-//             Create an account to explore Quizora AI.
-//           </Text>
-//           <Link href="/signup" asChild>
-//             <Pressable style={styles.primaryButton}>
-//               <Text style={styles.darkButtonText}>Create an Account</Text>
-//               <Ionicons name="arrow-forward" size={19} color="#111111" />
-//             </Pressable>
-//           </Link>
-//         </View>
-
-//         {/* Footer */}
-//         <View style={styles.footer}>
-//           <View style={styles.logo}>
-//             <View style={styles.logoIcon}>
-//               <Ionicons name="school-outline" size={22} color="#171717" />
-//             </View>
-//             <Text style={styles.logoText}>Quizora AI</Text>
-//           </View>
-//           <Text style={styles.footerDescription}>
-//             AI-assisted quizzes and assessments for teachers and students.
-//           </Text>
-//           <View style={styles.footerLinks}>
-//             {NAV_ITEMS.map((item) => (
-//               <Pressable key={item} onPress={() => navigateTo(item)}>
-//                 <Text style={styles.footerLink}>{item}</Text>
-//               </Pressable>
-//             ))}
-//           </View>
-//           <Text style={styles.copyright}>
-//             © Quizora AI. All rights reserved.
-//           </Text>
-//         </View>
-//       </ScrollView>
-//     </SafeAreaView>
-//   );
-// }
