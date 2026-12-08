@@ -6,29 +6,28 @@ import {
   TabTrigger,
   TabTriggerSlotProps,
 } from "expo-router/ui";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 
 import { BrandMark } from "@/components/Brand";
-import { MaxContentWidth, Spacing } from "@/constants/theme";
+import StudentBottomTabs, { STUDENT_TABS } from "@/components/student/StudentBottomTabs";
+import { MaxContentWidth, Spacing, WebCompactTabsMaxWidth } from "@/constants/theme";
 
 import { ThemedText } from "./themed-text";
 import { ThemedView } from "./themed-view";
 
-// Student tabs. Hrefs must match the route files in src/app/(app).
-const TABS = [
-  { name: "index", href: "/(app)", label: "Home" },
-  { name: "classes", href: "/(app)/classes", label: "My Classrooms" },
-  { name: "attempts", href: "/(app)/attempts", label: "Results" },
-  { name: "profile", href: "/(app)/profile", label: "Profile" },
-] as const;
-
 export default function AppTabs() {
+  const { width } = useWindowDimensions();
+
+  // Phones (and the installed web app) get the same bottom bar as the
+  // Android app; the top bar with the brand does not fit their width.
+  if (width < WebCompactTabsMaxWidth) return <StudentBottomTabs />;
+
   return (
     <Tabs>
       <TabSlot style={{ height: "100%" }} />
       <TabList asChild>
         <CustomTabList>
-          {TABS.map((t) => (
+          {STUDENT_TABS.map((t) => (
             <TabTrigger key={t.name} name={t.name} href={t.href as never} asChild>
               <TabButton>{t.label}</TabButton>
             </TabTrigger>
@@ -38,6 +37,7 @@ export default function AppTabs() {
     </Tabs>
   );
 }
+
 export function TabButton({
   children,
   isFocused,

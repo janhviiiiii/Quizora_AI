@@ -1,9 +1,10 @@
-import { KeyboardAvoidingView, Platform, useColorScheme } from "react-native";
+import { Platform, useColorScheme } from "react-native";
 
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 
 import * as SplashScreen from "expo-splash-screen";
 
+import KeyboardInset from "@/components/KeyboardInset";
 import { SplashOverlay } from "@/components/SplashOverlay";
 import { AuthProvider } from "@/context/auth";
 import { useHasMounted } from "@/hooks/use-has-mounted";
@@ -24,16 +25,15 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={navigationTheme}>
       <AuthProvider>
-        {/* Android draws the app edge-to-edge, so it no longer shrinks the
-            window for the keyboard by itself; do it here for every screen so
-            the focused field scrolls into view instead of hiding behind it. */}
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "android" ? "padding" : undefined}>
+        {/* Android: keep every screen above the keyboard, so the focused
+            field scrolls into view instead of hiding behind it. */}
+        <KeyboardInset>
           <Stack
             screenOptions={{
               headerShown: false,
             }}
           />
-        </KeyboardAvoidingView>
+        </KeyboardInset>
         <SplashOverlay />
       </AuthProvider>
     </ThemeProvider>

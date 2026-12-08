@@ -269,6 +269,7 @@ export default function TeacherDashboardScreen() {
             load={quizzes}
             empty={{ icon: "book-outline", title: "No quizzes yet", text: "Quizzes you generate with AI or create manually will appear here." }}
             s={s}
+            fill={isDesktop}
           >
             {quizzes.data?.slice(0, 3).map((quiz) => (
               <Row key={quiz.id} onPress={() => router.push(`/(teacher)/quiz/${quiz.id}` as never)}>
@@ -289,6 +290,7 @@ export default function TeacherDashboardScreen() {
             load={recent}
             empty={{ icon: "radio-outline", title: "No live sessions yet", text: "Sessions you host will appear here with participants and status." }}
             s={s}
+            fill={isDesktop}
           >
             {recent.data?.map((session) => {
               const st = STATUS_STYLE[session.status];
@@ -318,6 +320,7 @@ export default function TeacherDashboardScreen() {
             load={classrooms}
             empty={{ icon: "easel-outline", title: "No classrooms yet", text: "Create a classroom and share its code so students can enrol." }}
             s={s}
+            fill={isDesktop}
           >
             {classrooms.data?.slice(0, 4).map((room) => (
               <Row key={room.id} onPress={() => router.push(`/(teacher)/classroom/${room.id}` as never)}>
@@ -373,6 +376,7 @@ function Section<T>({
   load,
   empty,
   s,
+  fill,
   children,
 }: {
   title: string;
@@ -380,6 +384,8 @@ function Section<T>({
   load: Load<T[]>;
   empty: { icon: keyof typeof Ionicons.glyphMap; title: string; text: string };
   s: ReturnType<typeof createTeacherStyles>;
+  /** Share the row width equally with the other sections (desktop). */
+  fill: boolean;
   children: ReactNode;
 }) {
   const c = usePalette();
@@ -387,7 +393,7 @@ function Section<T>({
   const isEmpty = !isLoading && (load.error || (load.data?.length ?? 0) === 0);
 
   return (
-    <View style={s.sectionCard}>
+    <View style={[s.sectionCard, fill && { flex: 1 }]}>
       <View style={s.sectionHeader}>
         <Text style={{ color: c.text, fontSize: 17, fontWeight: "800", flexShrink: 1 }}>{title}</Text>
         <Pressable onPress={onViewAll} accessibilityRole="button" hitSlop={8}>

@@ -61,5 +61,9 @@ export const Spacing = {
   six: 64,
 } as const;
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;
+// Student tabs: a bottom bar in the Android/iOS app and on phone-width web
+// (below WebCompactTabsMaxWidth); wider web screens keep the floating top bar.
+export const WebCompactTabsMaxWidth = 700;
+export const WebTopTabBarHeight = 96;
+export const StudentBottomTabBarHeight = 64;
