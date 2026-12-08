@@ -9,6 +9,16 @@ const MAX_INSTRUCTIONS_LENGTH = 300;
 const MAX_FOCUS_ITEMS = 10;
 const MAX_FOCUS_ITEM_LENGTH = 600;
 const GEMINI_TIMEOUT_MS = 45_000;
+// Gemini models are tried in this order. Each model has its own free-tier
+// limits, and Google's "overloaded" errors usually hit one model at a time,
+// so the next model normally answers. GEMINI_MODEL is always tried first;
+// GEMINI_FALLBACK_MODELS (comma-separated) can replace the defaults below.
+// The "-latest" names are aliases Google keeps pointing at current models.
+const DEFAULT_FALLBACK_MODELS = "gemini-flash-latest,gemini-flash-lite-latest,gemini-2.5-flash-lite";
+const MAX_MODEL_ATTEMPTS = 3;
+// All attempts together stay well inside the Edge Function time limit.
+const GEMINI_TOTAL_BUDGET_MS = 110_000;
+const BETWEEN_ATTEMPTS_MS = 1_000;
 // 10 MCQs need ~2-4K output tokens; the cap stops runaway responses.
 const MAX_OUTPUT_TOKENS = 8192;
 
@@ -100,6 +110,16 @@ async function classify429(response: Response): Promise<{ daily: boolean; retryS
   }
   return { daily, retrySeconds: Math.min(Math.max(retrySeconds, 30), 3600) };
 }
+
+function modelChain(primary: string): string[] {
+  const fallbacks = (Deno.env.get("GEMINI_FALLBACK_MODELS") || DEFAULT_FALLBACK_MODELS)
+    .split(",")
+    .map((m) => m.trim())
+    .filter(Boolean);
+  return [...new Set([primary, ...fallbacks])].slice(0, MAX_MODEL_ATTEMPTS);
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Comparable form of an answer: case, spacing and edge punctuation ignored.
 function comparable(text: string): string {
@@ -275,9 +295,6 @@ const LIMIT_MESSAGES: Record<string, (r: Reservation) => string> = {
     )}.`,
 };
 
-// After a Gemini 5xx, pause all AI calls briefly instead of letting
-// everyone retry an overloaded model.
-const SERVER_ERROR_PAUSE_SECONDS = 30;
 const NOT_CHARGED = "This attempt did not use your daily AI allowance.";
 
 export default {
@@ -446,95 +463,132 @@ export default {
         if (error) console.error("Quota finish failed:", error.code);
       };
 
-      // ---- Single Gemini call; never retried automatically ----
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
-
-      let response: Response;
-      try {
-        response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      // ---- Gemini call, with fallback models (see DEFAULT_FALLBACK_MODELS) ----
+      // Only Google-side failures move on to the next model: overloaded (5xx),
+      // rate-limited (429), timed out, unreachable, or model retired (404).
+      // A bad request or API key (400/401/403) stops at once.
+      const requestBody = JSON.stringify({
+        contents: [
           {
-            method: "POST",
-            signal: controller.signal,
-            headers: {
-              "Content-Type": "application/json",
-              "x-goog-api-key": apiKey,
-            },
-            body: JSON.stringify({
-              contents: [
-                {
-                  parts: [
-                    {
-                      text: buildPrompt(topic, subtopics, difficulty, count, focus, instructions),
-                    },
-                  ],
-                },
-              ],
-              generationConfig: {
-                temperature: 0.7,
-                maxOutputTokens: MAX_OUTPUT_TOKENS,
-                responseMimeType: "application/json",
-                responseSchema: {
-                  type: "ARRAY",
-                  minItems: count,
-                  maxItems: count,
-                  items: {
-                    type: "OBJECT",
-                    properties: {
-                      question_text: { type: "STRING" },
-                      options: {
-                        type: "ARRAY",
-                        items: { type: "STRING" },
-                        minItems: 4,
-                        maxItems: 4,
-                      },
-                      correct_answer: { type: "INTEGER" },
-                      correct_option_text: { type: "STRING" },
-                      explanation: { type: "STRING" },
-                    },
-                    required: [
-                      "question_text",
-                      "options",
-                      "correct_answer",
-                      "correct_option_text",
-                      "explanation",
-                    ],
-                    propertyOrdering: [
-                      "question_text",
-                      "options",
-                      "correct_answer",
-                      "correct_option_text",
-                      "explanation",
-                    ],
-                  },
-                },
+            parts: [
+              {
+                text: buildPrompt(topic, subtopics, difficulty, count, focus, instructions),
               },
-            }),
+            ],
           },
-        );
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") {
-          await finish({ status: "failed", errorCode: "timeout" });
-          return errorResponse(
-            `The AI took too long to respond. ${NOT_CHARGED} Please try again or request fewer questions.`,
-            504,
-            refunded,
+        ],
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: MAX_OUTPUT_TOKENS,
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "ARRAY",
+            minItems: count,
+            maxItems: count,
+            items: {
+              type: "OBJECT",
+              properties: {
+                question_text: { type: "STRING" },
+                options: {
+                  type: "ARRAY",
+                  items: { type: "STRING" },
+                  minItems: 4,
+                  maxItems: 4,
+                },
+                correct_answer: { type: "INTEGER" },
+                correct_option_text: { type: "STRING" },
+                explanation: { type: "STRING" },
+              },
+              required: [
+                "question_text",
+                "options",
+                "correct_answer",
+                "correct_option_text",
+                "explanation",
+              ],
+              propertyOrdering: [
+                "question_text",
+                "options",
+                "correct_answer",
+                "correct_option_text",
+                "explanation",
+              ],
+            },
+          },
+        },
+      });
+
+      const deadline = Date.now() + GEMINI_TOTAL_BUDGET_MS;
+      const rateLimits: { daily: boolean; retrySeconds: number }[] = [];
+      let sawServerError = false;
+      let sawTimeout = false;
+      let sawNetworkError = false;
+      let response: Response | null = null;
+
+      const models = modelChain(model);
+      for (let i = 0; i < models.length; i++) {
+        if (i > 0) await sleep(BETWEEN_ATTEMPTS_MS);
+        const remaining = deadline - Date.now();
+        if (remaining < 10_000) break;
+
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), Math.min(GEMINI_TIMEOUT_MS, remaining));
+        let attempt: Response;
+        try {
+          attempt = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(models[i])}:generateContent`,
+            {
+              method: "POST",
+              signal: controller.signal,
+              headers: {
+                "Content-Type": "application/json",
+                "x-goog-api-key": apiKey,
+              },
+              body: requestBody,
+            },
           );
+        } catch (error) {
+          if (error instanceof DOMException && error.name === "AbortError") {
+            sawTimeout = true;
+            console.error(`Gemini ${models[i]} timed out`);
+          } else {
+            sawNetworkError = true;
+            console.error(`Gemini ${models[i]} request failed:`, error);
+          }
+          continue;
+        } finally {
+          clearTimeout(timeout);
         }
-        console.error("Gemini request failed:", error);
-        await finish({ status: "failed", errorCode: "network" });
-        return errorResponse(`Could not reach the AI service. ${NOT_CHARGED} Please try again.`, 502, refunded);
-      } finally {
-        clearTimeout(timeout);
+
+        if (attempt.ok) {
+          if (i > 0) console.log(`Gemini fallback model used: ${models[i]}`);
+          response = attempt;
+          break;
+        }
+
+        console.error(`Gemini ${models[i]} status:`, attempt.status);
+        if (attempt.status === 429) {
+          rateLimits.push(await classify429(attempt));
+          continue;
+        }
+        await attempt.body?.cancel();
+        if (attempt.status >= 500) {
+          sawServerError = true;
+          continue;
+        }
+        if (attempt.status === 404) continue; // model name not available (any more)
+
+        await finish({ status: "failed", errorCode: `gemini_${attempt.status}` });
+        // 400/401/403: invalid key or request.
+        return errorResponse("AI service configuration error. Please contact the administrator.", 502, quota);
       }
 
-      if (!response.ok) {
-        console.error("Gemini status:", response.status);
-
-        if (response.status === 429) {
-          // Pause ALL AI calls instead of letting users retry into the limit.
-          const { daily, retrySeconds } = await classify429(response);
+      if (!response) {
+        if (rateLimits.length > 0 && !sawServerError && !sawTimeout && !sawNetworkError) {
+          // Every model is rate-limited: pause ALL AI calls instead of letting
+          // users retry into the limit.
+          const daily = rateLimits.every((r) => r.daily);
+          const retrySeconds = Math.min(...rateLimits.map((r) => r.retrySeconds));
           await finish({
             status: "rate_limited",
             errorCode: daily ? "gemini_daily_quota" : "gemini_rate_limit",
@@ -550,23 +604,29 @@ export default {
           );
         }
 
-        if (response.status >= 500) {
-          // Google-side failure: not charged to the user (see migration
-          // 20261215), and a short global pause avoids hammering the model.
-          await finish({
-            status: "failed",
-            errorCode: `gemini_${response.status}`,
-            blockSeconds: SERVER_ERROR_PAUSE_SECONDS,
-          });
+        // Google-side failure: not charged to the user (see migration 20261215).
+        if (sawServerError || rateLimits.length > 0) {
+          await finish({ status: "failed", errorCode: "gemini_unavailable" });
           return errorResponse(
-            `Google's AI is overloaded right now (not your fault). ${NOT_CHARGED} Please try again in about a minute.`,
+            `Google's AI is very busy right now (not your fault). ${NOT_CHARGED} Please try again in a few seconds.`,
             503,
             refunded,
           );
         }
-
-        await finish({ status: "failed", errorCode: `gemini_${response.status}` });
-        // 400/401/403/404: invalid key, model name or request.
+        if (sawTimeout) {
+          await finish({ status: "failed", errorCode: "timeout" });
+          return errorResponse(
+            `The AI took too long to respond. ${NOT_CHARGED} Please try again or request fewer questions.`,
+            504,
+            refunded,
+          );
+        }
+        if (sawNetworkError) {
+          await finish({ status: "failed", errorCode: "network" });
+          return errorResponse(`Could not reach the AI service. ${NOT_CHARGED} Please try again.`, 502, refunded);
+        }
+        // Only 404s: no configured model exists.
+        await finish({ status: "failed", errorCode: "gemini_404" });
         return errorResponse("AI service configuration error. Please contact the administrator.", 502, quota);
       }
 
