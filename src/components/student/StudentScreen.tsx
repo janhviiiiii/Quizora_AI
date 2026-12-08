@@ -1,26 +1,30 @@
-// Scrollable student page that clears the tab bar
-// (bottom native tabs on Android/iOS, floating top tab bar on web).
+// Scrollable student page that clears the tab bar: the bottom bar in the
+// Android/iOS app and on phone-width web, the floating top bar on wider web
+// screens (see components/app-tabs*.tsx).
 import type { ReactNode } from "react";
-import { Platform, ScrollView } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Platform, ScrollView, useWindowDimensions } from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { BottomTabInset } from "@/constants/theme";
+import {
+  StudentBottomTabBarHeight,
+  WebCompactTabsMaxWidth,
+  WebTopTabBarHeight,
+} from "@/constants/theme";
 import { styles } from "@/features/teacher/generate.styles";
 
-const WEB_TAB_BAR_HEIGHT = 96;
-
 export default function StudentScreen({ children }: { children: ReactNode }) {
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+
+  const topBar = Platform.OS === "web" && width >= WebCompactTabsMaxWidth;
+  const paddingTop = topBar ? WebTopTabBarHeight : 20;
+  const paddingBottom = topBar ? 32 : StudentBottomTabBarHeight + insets.bottom + 24;
+
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <ScrollView
         style={styles.screen}
-        contentContainerStyle={[
-          styles.container,
-          {
-            paddingTop: Platform.OS === "web" ? WEB_TAB_BAR_HEIGHT : 20,
-            paddingBottom: BottomTabInset + 32,
-          },
-        ]}
+        contentContainerStyle={[styles.container, { paddingTop, paddingBottom }]}
         keyboardShouldPersistTaps="handled"
       >
         {children}
