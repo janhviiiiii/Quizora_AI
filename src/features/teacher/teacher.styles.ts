@@ -272,8 +272,9 @@ export function createTeacherStyles(c: Palette) {
       justifyContent: "center",
       marginBottom: 6,
     },
+    // Equal widths side by side on desktop come from Section's "fill" prop;
+    // stacked on mobile, each card keeps its natural height.
     sectionCard: {
-      flex: 1,
       backgroundColor: c.card,
       borderWidth: 1,
       borderColor: c.border,

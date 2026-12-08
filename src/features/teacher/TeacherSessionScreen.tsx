@@ -333,7 +333,7 @@ export default function TeacherSessionScreen() {
       state.duration_seconds > 0 ? 1 - remainingSeconds / state.duration_seconds : 1;
 
     const monitor = (
-      <View style={{ gap: 16, flex: 1 }}>
+      <View style={{ gap: 16, flex: wide ? 1 : undefined }}>
         <View style={styles.buttonRow}>
           <StatCard icon="people-outline" label="Joined" value={state.participant_count} />
           <StatCard icon="create-outline" label="Attempting" value={attempting} />

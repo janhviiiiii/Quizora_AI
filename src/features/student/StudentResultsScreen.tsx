@@ -346,7 +346,7 @@ export default function StudentResultsScreen() {
 
       {/* Trend + topics */}
       <FadeIn triggerKey="insights" delay={80} style={{ flexDirection: wide ? "row" : "column", gap: 16 }}>
-        <Section title="Score trend" icon="stats-chart-outline">
+        <Section fill={wide} title="Score trend" icon="stats-chart-outline">
           <BarChart
             data={trend.map((r, i) => ({
               key: r.session_id,
@@ -361,7 +361,7 @@ export default function StudentResultsScreen() {
           />
         </Section>
 
-        <Section title="Topics" icon="layers-outline">
+        <Section fill={wide} title="Topics" icon="layers-outline">
           {topics.length < 2 ? (
             <>
               {topics.map((t) => (

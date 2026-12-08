@@ -185,7 +185,7 @@ export default function StudentHomeScreen() {
           />
 
           <View style={{ padding: wide ? 28 : 20, gap: 18, flexDirection: wide ? "row" : "column" }}>
-            <View style={{ flex: 1, gap: 10 }}>
+            <View style={{ flex: wide ? 1 : undefined, gap: 10 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
                 <LinearGradient
                   colors={["#C9B5FF", "#8B6CF0"]}
@@ -396,7 +396,7 @@ export default function StudentHomeScreen() {
       {/* ---------- Trend + recent ---------- */}
       <FadeIn triggerKey="trend" delay={140}>
         <View style={row}>
-          <Section title="Score trend" icon="trending-up-outline">
+          <Section fill={wide} title="Score trend" icon="trending-up-outline">
             {resultsError ? (
               <Text style={{ color: C.danger, fontSize: 13 }}>{resultsError}</Text>
             ) : (
@@ -416,6 +416,7 @@ export default function StudentHomeScreen() {
           </Section>
 
           <Section
+            fill={wide}
             title="Recent attempts"
             icon="time-outline"
             right={list.length > 0 ? <LinkText label="View all" onPress={() => router.push("/(app)/attempts" as never)} /> : null}
@@ -443,6 +444,7 @@ export default function StudentHomeScreen() {
       <FadeIn triggerKey="classes" delay={200}>
         <View style={row}>
           <Section
+            fill={wide}
             title={`My classrooms${classrooms?.length ? ` · ${classrooms.length}` : ""}`}
             icon="school-outline"
             right={
@@ -477,7 +479,7 @@ export default function StudentHomeScreen() {
             )}
           </Section>
 
-          <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={wide ? { flex: 1, minWidth: 0 } : undefined}>
             <JoinClassroomCard onJoined={fetchClassrooms} />
           </View>
         </View>

@@ -83,19 +83,22 @@ function Panel({
   icon,
   subtitle,
   right,
+  fill,
   children,
 }: {
   title: string;
   icon: keyof typeof Ionicons.glyphMap;
   subtitle?: string;
   right?: ReactNode;
+  /** Share a row's width equally (side-by-side layouts). Stacked panels keep
+   *  their natural height: flex in a scrolling column squashes them on Android. */
+  fill?: boolean;
   children: ReactNode;
 }) {
   return (
     <View
       style={{
-        flex: 1,
-        minWidth: 0,
+        ...(fill ? { flex: 1, minWidth: 0 } : null),
         backgroundColor: C.card,
         borderWidth: 1,
         borderColor: C.border,
@@ -169,9 +172,17 @@ function StudentRows({ list, empty }: { list: StudentStat[]; empty: string }) {
   );
 }
 
-function StudentsPanel({ top, attention }: { top: StudentStat[]; attention: StudentStat[] }) {
+function StudentsPanel({
+  top,
+  attention,
+  fill,
+}: {
+  top: StudentStat[];
+  attention: StudentStat[];
+  fill?: boolean;
+}) {
   return (
-    <Panel title="Students" icon="school-outline" subtitle="Average score in the selected scope">
+    <Panel title="Students" icon="school-outline" subtitle="Average score in the selected scope" fill={fill}>
       <Text style={{ color: C.muted, fontSize: 12, fontWeight: "800", letterSpacing: 1 }}>TOP PERFORMERS</Text>
       <StudentRows list={top} empty="No completed attempts in this scope." />
       <View style={{ height: 1, backgroundColor: C.border }} />
@@ -190,10 +201,12 @@ function QuestionsPanel({
   stats,
   scopeLabel,
   onPractice,
+  fill,
 }: {
   stats: QuestionStat[];
   scopeLabel: string;
   onPractice: (missed: QuestionStat[]) => void;
+  fill?: boolean;
 }) {
   const [showAll, setShowAll] = useState(false);
   const missed = stats.filter((q) => q.correctRate < 100);
@@ -240,6 +253,7 @@ function QuestionsPanel({
     ) : null;
   return (
     <Panel
+      fill={fill}
       title={showAll ? "Question-wise performance" : "Most-missed questions"}
       icon="help-buoy-outline"
       subtitle={
@@ -694,7 +708,7 @@ function OverviewView({
       </View>
 
       <View style={row}>
-        <Panel title="Quiz performance" icon="book-outline" subtitle="Average score per quiz · tap to analyse">
+        <Panel fill={wide} title="Quiz performance" icon="book-outline" subtitle="Average score per quiz · tap to analyse">
           {quizzes.length === 0 ? (
             <EmptyLine text="No completed quizzes in this scope." />
           ) : (
@@ -738,7 +752,7 @@ function OverviewView({
           )}
         </Panel>
 
-        <Panel title="Score distribution" icon="bar-chart-outline" subtitle="Attempts per score range">
+        <Panel fill={wide} title="Score distribution" icon="bar-chart-outline" subtitle="Attempts per score range">
           <BarChart
             data={dist.map((b) => ({
               key: b.label,
@@ -755,8 +769,8 @@ function OverviewView({
       </View>
 
       <View style={row}>
-        <StudentsPanel top={top} attention={attention} />
-        <Panel title="Recent completed sessions" icon="time-outline" subtitle="Tap a session for its analytics">
+        <StudentsPanel top={top} attention={attention} fill={wide} />
+        <Panel fill={wide} title="Recent completed sessions" icon="time-outline" subtitle="Tap a session for its analytics">
           <SessionList sessions={sessions.slice(0, 6)} ds={ds} onOpen={onOpenSession} />
         </Panel>
       </View>
@@ -825,12 +839,13 @@ function QuizView({
 
       <View style={row}>
         <QuestionsPanel
+          fill={wide}
           key={quizKey + classroom}
           stats={stats}
           scopeLabel="this quiz"
           onPractice={(missed) => onPractice(quizKey, meta?.title ?? "Quiz", missed)}
         />
-        <StudentsPanel top={top} attention={attention} />
+        <StudentsPanel top={top} attention={attention} fill={wide} />
       </View>
 
       <Panel title="Sessions of this quiz" icon="time-outline" subtitle="Each session keeps its own results">
@@ -924,6 +939,7 @@ function SessionView({
 
       <View style={row}>
         <QuestionsPanel
+          fill={wide}
           key={session.id}
           stats={stats}
           scopeLabel="this session"
@@ -931,6 +947,7 @@ function SessionView({
         />
 
         <Panel
+          fill={wide}
           title="Student results"
           icon="podium-outline"
           subtitle="Ranked by score, then time taken · tap to review answers"

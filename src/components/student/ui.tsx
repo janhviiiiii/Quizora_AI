@@ -86,18 +86,21 @@ export function Section({
   title,
   icon,
   right,
+  fill,
   children,
 }: {
   title: string;
   icon: keyof typeof Ionicons.glyphMap;
   right?: ReactNode;
+  /** Share a row's width equally (side-by-side layouts). Stacked cards keep
+   *  their natural height: flex in a scrolling column squashes them on Android. */
+  fill?: boolean;
   children: ReactNode;
 }) {
   return (
     <View
       style={{
-        flex: 1,
-        minWidth: 0,
+        ...(fill ? { flex: 1, minWidth: 0 } : null),
         backgroundColor: C.card,
         borderWidth: 1,
         borderColor: C.border,

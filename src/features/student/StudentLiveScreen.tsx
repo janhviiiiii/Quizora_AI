@@ -323,7 +323,7 @@ export default function StudentLiveScreen() {
     const lastIndex = (questions?.length ?? 1) - 1;
 
     const main = (
-      <View style={{ gap: 16, flex: 1 }}>
+      <View style={{ gap: 16, flex: wide ? 1 : undefined }}>
         {assessmentError && !questions ? (
           <View style={styles.errorBanner}>
             <Ionicons name="alert-circle-outline" size={20} color="#F87171" />
